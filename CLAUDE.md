@@ -15,9 +15,11 @@ mvn clean package                      # compile, run tests, build jars
 mvn test                               # tests only
 mvn test -Dtest=FileMoveTaskTest#reportsMissingFilesWithoutThrowing   # single test
 java --enable-native-access=javafx.graphics -p "target/video-capture-processor-1.0-SNAPSHOT.jar;target/modules" -m com.wheezy.apps.vidcapproc/com.wheezy.apps.vidcapproc.VideoCaptureProcessor
+.\package.cmd                          # Windows app folder via jpackage (package.ps1), in dist/ unless -Destination is given
+bash package.sh                        # the same on Linux
 ```
 
-- The app is a single **open** Java module (`src/main/java/module-info.java`) and must run on the module path; the old shaded jar and `VideoCaptureProcessorLauncher` are gone, since a classpath launch makes JavaFX print "Unsupported JavaFX configuration". `mvn package` copies the runtime jars (Windows JavaFX jars only; plain `javafx-*.jar` stubs would clash) into `target/modules`. A new `requires` is needed in `module-info.java` for any new JDK or library module. Surefire runs the tests on the module path too.
+- The app is a single **open** Java module (`src/main/java/module-info.java`) and must run on the module path; the old shaded jar and `VideoCaptureProcessorLauncher` are gone, since a classpath launch makes JavaFX print "Unsupported JavaFX configuration". `mvn package` copies the runtime jars into `target/modules` (only the platform JavaFX jars, chosen by `javafx.platform` in the pom: `win` by default, set by profiles on Linux; plain `javafx-*.jar` stubs would clash). A new `requires` is needed in `module-info.java` for any new JDK or library module. Surefire runs the tests on the module path too.
 - No linter or formatter is configured. Tests are JUnit 4.
 - `mvn package` regenerates `dependency-reduced-pom.xml` (gitignored); delete it if it shows up.
 
@@ -39,6 +41,7 @@ java --enable-native-access=javafx.graphics -p "target/video-capture-processor-1
 
 ## Gotchas
 
-- Source files use CRLF line endings; keep them when editing.
+- Source files use CRLF line endings; keep them when editing. `*.sh` files are the exception: LF, enforced by `.gitattributes`.
+- `package.ps1` and `package.sh` do the same job; keep them in step.
 - `.classpath`, `.project`, `.settings` and `.idea` are gitignored (Eclipse/IntelliJ project files are local only).
 - `FileUtility.moveFiles` does not create a missing destination directory and a multi-file move through it is not atomic; `FileMoveTask.moveCapture` adds those guarantees itself: it creates the destination (removing it again if the move fails and leaves it empty), refuses up front if a capture file is still open in another program (`FileInUse`, a rename probe that only means something on Windows) or a target file already exists, and puts already-moved files back when a later move fails or throws. Keep new move code going through `moveCapture`.

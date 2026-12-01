@@ -16,11 +16,41 @@ mvn clean package
 java --enable-native-access=javafx.graphics -p "target/video-capture-processor-1.0-SNAPSHOT.jar;target/modules" -m com.wheezy.apps.vidcapproc/com.wheezy.apps.vidcapproc.VideoCaptureProcessor
 ```
 
-The app is a Java module (`module-info.java`) and runs on the **module path**, which is how JavaFX is supported. `mvn package` copies the runtime dependencies into `target/modules`, so run the command above from the project folder. The JavaFX jars copied there are the Windows ones; on another OS, change the `win` classifier in `pom.xml`.
+The app is a Java module (`module-info.java`) and runs on the **module path**, which is how JavaFX is supported. `mvn package` copies the runtime dependencies into `target/modules`, so run the command above from the project folder. The JavaFX jars copied there match the building system: Windows by default, Linux (x64 or ARM64) through profiles in `pom.xml`. On Linux, separate the two module path entries with `:` instead of `;`.
 
 In Eclipse, run the shared Maven Build configuration `video-capture-processor (javafx run)` (it runs `javafx:run` with the project folder as the working directory, so it uses the project's `CapProcConfig.xml`). A plain Java Application launch cannot put the dependencies on the module path.
 
 Run the tests with `mvn test`. To run one test: `mvn test -Dtest=FileMoveTaskTest`.
+
+## Package the app
+
+One script per system builds the app (including the tests) and uses `jpackage` to create an application folder with its own Java runtime, so the PC running it needs neither Java nor JavaFX. The building PC needs the [requirements](#requirements). Package on the system you want to run on: `jpackage` cannot build for another one.
+
+### Windows
+
+Double-click `package.cmd`, or run it from the project folder:
+
+```powershell
+.\package.cmd -Destination D:\Apps
+```
+
+This creates `D:\Apps\VideoCaptureProcessor\VideoCaptureProcessor.exe`. Options: `-Destination <folder>` (default: the project's `dist` folder), `-JavaHome <jdk folder>` (default: the newest JDK 25+ in `JAVA_HOME`, on the `PATH` or in the usual install folders) and `-SkipTests`. Don't put the app under Program Files, where it can't save anything.
+
+### Linux (Mint, Ubuntu, Fedora...)
+
+Install a JDK 25 or newer (a distro package, or a `.tar.gz` unpacked under `/opt`), Maven and `binutils`, then run in the project folder:
+
+```bash
+bash package.sh --destination ~/Apps --menu-entry
+```
+
+This creates `~/Apps/VideoCaptureProcessor`. Start it with `VideoCaptureProcessor.sh` inside that folder, or from the applications menu if you passed `--menu-entry`. Options: `-d`/`--destination` (default: `dist`), `-j`/`--java-home`, `-m`/`--menu-entry`, `-s`/`--skip-tests`. The tests open windows, so run the script from a desktop session; from SSH or another place without a display, pass `--skip-tests`.
+
+The check that refuses to move a recording still being written only works on Windows, so on Linux wait until recording has stopped.
+
+### Data in a packaged app
+
+The app keeps its [data](#configuration) in the folder it is started from. For a packaged app that is the application folder (double-clicking the `.exe`, or using `VideoCaptureProcessor.sh` or the menu entry), so leave a Windows shortcut's "Start in" set to it. To keep your current setup, copy `CapProcConfig.xml`, `SavedGames.xml`, `images/` and `clips/` there. Folder paths saved in the settings are specific to one PC and system. Running a script again replaces only the program files, so the data stays. Close the app first.
 
 ## Configuration
 
