@@ -1,0 +1,78 @@
+/*
+ * The look of the main window's controls.
+ *
+ * Don't set -fx-effect on these buttons: a stylesheet beats Button.setEffect, which
+ * ButtonFlash uses to flash a button. The shadows are extra background layers instead.
+ */
+
+/* Keepers, Clips and Mark Clip: each only chooses its colour */
+#keepersButton { -action-color: #1f9d57; }
+#clipsButton { -action-color: #4c6ef5; }
+#markClipButton { -action-color: #d97706; }
+
+.action-button {
+  -fx-background-color: derive(-action-color, -32%), -action-color;
+  -fx-background-insets: 0, 0 0 3 0;
+  -fx-background-radius: 10;
+  -fx-text-fill: white;
+  -fx-padding: 0 8 3 8;
+  -fx-cursor: hand;
+}
+
+.action-button:hover {
+  -fx-background-color: derive(-action-color, -32%), derive(-action-color, 12%);
+}
+
+/* Pressed down onto its shadow */
+.action-button:armed {
+  -fx-background-color: transparent, derive(-action-color, -14%);
+  -fx-background-insets: 0, 2 0 1 0;
+  -fx-padding: 2 8 1 8;
+}
+
+/* Only for keyboard focus, so a click leaves no ring behind */
+.action-button:focus-visible {
+  -fx-background-color: #1f2937, derive(-action-color, -32%), -action-color;
+  -fx-background-insets: -2, 0, 0 0 3 0;
+  -fx-background-radius: 12, 10, 10;
+}
+
+/* Settings and Cleanup: just the icon until the pointer is over them */
+.icon-button {
+  -fx-background-color: transparent;
+  -fx-background-radius: 8;
+  -fx-cursor: hand;
+}
+
+.icon-button:hover { -fx-background-color: #eef0f3; }
+.icon-button:armed { -fx-background-color: #e0e3e8; }
+.icon-button:focus-visible { -fx-background-color: #9aa8f8, #eef0f3; -fx-background-insets: 0, 2; }
+
+#cleanupButton:hover { -fx-background-color: #fde8e8; }
+#cleanupButton:armed { -fx-background-color: #f9d0d0; }
+
+.text-field {
+  -fx-background-color: #d5d9e0, #ffffff;
+  -fx-background-insets: 0, 1;
+  -fx-background-radius: 8, 7;
+  -fx-padding: 6 9 6 9;
+  -fx-prompt-text-fill: #8a919e;
+}
+
+.text-field:hover { -fx-background-color: #b4bac5, #ffffff; }
+
+.text-field:focused {
+  -fx-background-color: #4c6ef5, #ffffff;
+  -fx-background-insets: 0, 2;
+  -fx-background-radius: 8, 6;
+  /* Keep the prompt in place until something is typed */
+  -fx-prompt-text-fill: #8a919e;
+}
+
+/* Red, since it deletes files */
+#cleanupButton SVGPath { -fx-fill: #d32f2f; }
+#cleanupButton:hover SVGPath { -fx-fill: #b71c1c; }
+
+/* The selected game: only its icon, without a grey button around it */
+#gameButton { -fx-background-color: transparent; -fx-background-radius: 10; -fx-cursor: hand; }
+#gameButton:hover { -fx-background-color: #eef0f3; }

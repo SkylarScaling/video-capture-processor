@@ -18,8 +18,6 @@
 <?import javafx.scene.shape.SVGPath?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.effect.DropShadow?>
-<?import javafx.scene.image.Image?>
-<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
@@ -66,13 +64,13 @@
 		</Menu>
 	</menus>
 </MenuBar>
-<BorderPane fx:id="mainBody" style="-fx-background-color: white;">
+<BorderPane fx:id="mainBody" stylesheets="@main-window.css" style="-fx-background-color: white;">
 <center>
 <AnchorPane fx:id="mainControls" maxWidth="277.0" minWidth="277.0" prefHeight="320.0" prefWidth="277.0" style="-fx-background-color: white;">
 	<children>
 		<VBox alignment="CENTER" layoutX="125.0" AnchorPane.leftAnchor="125.0" AnchorPane.rightAnchor="15.0" AnchorPane.topAnchor="0.0">
 			<children>
-					<Button fx:id="keepersButton" onAction="#saveKeeper" prefHeight="40.0" prefWidth="126.0" style="-fx-background-color: #6ed11bff;" text="Keepers" textAlignment="CENTER">
+					<Button fx:id="keepersButton" onAction="#saveKeeper" prefHeight="40.0" prefWidth="126.0" styleClass="button, action-button" text="Keepers" textAlignment="CENTER">
 						<font>
 							<Font name="Montserrat Bold" size="18.0" />
 						</font>
@@ -85,7 +83,7 @@
 							<Insets bottom="5.0" left="5.0" right="5.0" />
 						</VBox.margin>
 					</TextField>
-					<Button fx:id="clipsButton" onAction="#saveClip" prefHeight="40.0" prefWidth="126.0" style="-fx-background-color: #6f9bff;" text="Clips" textAlignment="CENTER">
+					<Button fx:id="clipsButton" onAction="#saveClip" prefHeight="40.0" prefWidth="126.0" styleClass="button, action-button" text="Clips" textAlignment="CENTER">
 						<font>
 							<Font name="Montserrat Bold" size="18.0" />
 						</font>
@@ -93,7 +91,7 @@
 							<Insets bottom="10.0" left="5.0" right="5.0" />
 						</VBox.margin>
 					</Button>
-					<Button fx:id="markClipButton" onAction="#markClip" prefHeight="47.0" prefWidth="126.0" style="-fx-background-color: #1b8fd1ff;" text="Mark Clip" textAlignment="CENTER">
+					<Button fx:id="markClipButton" onAction="#markClip" prefHeight="47.0" prefWidth="126.0" styleClass="button, action-button" text="Mark Clip" textAlignment="CENTER">
 						<font>
 							<Font name="Montserrat Bold" size="18.0" />
 						</font>
@@ -123,7 +121,7 @@
          </padding>
 		</Label>
 		<ProgressBar fx:id="progressBar" maxHeight="8.0" minHeight="8.0" prefHeight="8.0" visible="false" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
-		<Button fx:id="settingsButton" onAction="#openSettingsDialog" maxHeight="30.0" maxWidth="30.0" minHeight="30.0" minWidth="30.0" prefHeight="30.0" prefWidth="30.0" AnchorPane.leftAnchor="3.0" AnchorPane.topAnchor="15.0">
+		<Button fx:id="settingsButton" styleClass="button, icon-button" onAction="#openSettingsDialog" maxHeight="30.0" maxWidth="30.0" minHeight="30.0" minWidth="30.0" prefHeight="30.0" prefWidth="30.0" AnchorPane.leftAnchor="3.0" AnchorPane.topAnchor="15.0">
 			<padding>
 				<Insets />
 			</padding>
@@ -145,16 +143,12 @@
             <Insets bottom="15.0" right="15.0" top="15.0" />
          </padding>
 		</StackPane>
-		<Button fx:id="cleanupButton" onAction="#cleanupFiles" maxHeight="30.0" maxWidth="30.0" minHeight="30.0" minWidth="30.0" prefHeight="30.0" prefWidth="30.0" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="3.0">
+		<Button fx:id="cleanupButton" styleClass="button, icon-button" onAction="#cleanupFiles" maxHeight="30.0" maxWidth="30.0" minHeight="30.0" minWidth="30.0" prefHeight="30.0" prefWidth="30.0" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="3.0">
 			<padding>
 				<Insets />
 			</padding>
 			<graphic>
-				<ImageView fitHeight="24.0" fitWidth="24.0" pickOnBounds="true" preserveRatio="true">
-					<image>
-						<Image url="@../icons/trash.png" />
-					</image>
-				</ImageView>
+				<SVGPath content="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9zm7.500-5l-1-1h-5l-1 1H5v2h14V4z" />
 			</graphic>
 			<tooltip>
 				<Tooltip text="Cleanup" />
