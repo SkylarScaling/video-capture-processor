@@ -34,7 +34,7 @@ Double-click `package.cmd`, or run it from the project folder:
 .\package.cmd -Destination D:\Apps
 ```
 
-This creates `D:\Apps\VideoCaptureProcessor\VideoCaptureProcessor.exe`. Options: `-Destination <folder>` (default: the project's `dist` folder), `-JavaHome <jdk folder>` (default: the newest JDK 25+ in `JAVA_HOME`, on the `PATH` or in the usual install folders) and `-SkipTests`. Don't put the app under Program Files, where it can't save anything.
+This creates `D:\Apps\VideoCaptureProcessor\VideoCaptureProcessor.exe`. Options: `-Destination <folder>` (default: the project's `dist` folder), `-JavaHome <jdk folder>` (default: the newest JDK 25+ in `JAVA_HOME`, on the `PATH` or in the usual install folders) and `-SkipTests`. Don't put the app under Program Files, where it can't save anything. The `.exe` icon is `packaging/VideoCaptureProcessor.ico`, made from the app's PNG icon; replace the file to change it.
 
 ### Linux (Mint, Ubuntu, Fedora...)
 

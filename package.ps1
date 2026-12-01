@@ -108,6 +108,7 @@ try {
         --module-path "$($jar[0].FullName);$(Join-Path $PSScriptRoot 'target\modules')" `
         --module $module `
         --add-modules org.glassfish.jaxb.runtime `
+        --icon (Join-Path $PSScriptRoot 'packaging\VideoCaptureProcessor.ico') `
         --java-options '--enable-native-access=javafx.graphics'
     if ($LASTEXITCODE -ne 0) { throw "jpackage failed (exit code $LASTEXITCODE)." }
 
