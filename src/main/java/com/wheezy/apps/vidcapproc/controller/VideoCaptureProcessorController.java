@@ -112,6 +112,10 @@ public class VideoCaptureProcessorController extends FXMLController
   /** Moves and cleanups in progress. Closing the window while this is above zero asks first. */
   private int runningTasks;
 
+  /** How far the window was last moved to keep a grown selector on the screen, and where that left it. */
+  private Point2D pushed = Point2D.ZERO;
+  private Point2D placedAt;
+
   /** Asks whether to close anyway while work is running. Replaceable so tests need no dialog. */
   private BooleanSupplier closeAnywayConfirmation = this::askToCloseAnyway;
 
@@ -265,7 +269,9 @@ public class VideoCaptureProcessorController extends FXMLController
 
   /**
    * Resizes the window around the selector, and moves it so the main controls stay where
-   * they were: a selector opening on the left grows the window to the left.
+   * they were: a selector opening on the left grows the window to the left. If that would
+   * put the new part off the screen, the window is moved to show it, and moved back by
+   * the same amount the next time, unless the user has moved the window since.
    *
    * @param before where the controls were, or null if the window is not showing
    */
@@ -276,29 +282,52 @@ public class VideoCaptureProcessorController extends FXMLController
       return;
     }
     Stage stage = getStage();
+    // Still the old position and size: nothing has resized the window yet
+    Rectangle2D old = new Rectangle2D(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
+    boolean stillWhereItWasPut = placedAt != null && placedAt.distance(old.getMinX(), old.getMinY()) < 1;
+    Point2D home = stillWhereItWasPut ? before.subtract(pushed) : before;
+
     stage.sizeToScene();
     stage.getScene().getRoot().applyCss();
     stage.getScene().getRoot().layout();
 
     Point2D after = mainControls.localToScreen(0, 0);
-    stage.setX(stage.getX() + before.getX() - after.getX());
-    stage.setY(stage.getY() + before.getY() - after.getY());
-    keepOnScreen(stage);
+    double x = stage.getX() + home.getX() - after.getX();
+    double y = stage.getY() + home.getY() - after.getY();
+
+    Rectangle2D screen = Screen.getScreensForRectangle(before.getX(), before.getY(), 1, 1).stream().findFirst()
+        .orElse(Screen.getPrimary()).getVisualBounds();
+    double shownX = reveal(x, stage.getWidth(), old.getMinX(), old.getWidth(), screen.getMinX(), screen.getMaxX());
+    double shownY = reveal(y, stage.getHeight(), old.getMinY(), old.getHeight(), screen.getMinY(), screen.getMaxY());
+    stage.setX(shownX);
+    stage.setY(shownY);
+
+    pushed = new Point2D(shownX - x, shownY - y);
+    placedAt = new Point2D(stage.getX(), stage.getY());
   }
 
-  /** A window that grew past the edge of the screen is moved back so it is not cut off. */
-  private static void keepOnScreen(Stage stage)
+  /**
+   * Where a window has to start, along one axis, so that what it has just grown by is on
+   * the screen. A window that shrank, and an edge that did not move outwards, are left alone even if off the
+   * screen: the user put it there. If the window cannot fit, its left or top edge wins.
+   */
+  static double reveal(double start, double length, double oldStart, double oldLength, double min, double max)
   {
-    Rectangle2D bounds = Screen.getScreensForRectangle(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight())
-        .stream().findFirst().orElse(Screen.getPrimary()).getVisualBounds();
-    stage.setX(within(stage.getX(), stage.getWidth(), bounds.getMinX(), bounds.getMaxX()));
-    stage.setY(within(stage.getY(), stage.getHeight(), bounds.getMinY(), bounds.getMaxY()));
-  }
-
-  /** The nearest start for a span of this length that fits between the limits; the lower limit wins if it can't. */
-  static double within(double start, double length, double min, double max)
-  {
-    return Math.max(min, Math.min(start, max - length));
+    final double rounding = 2; // screen scaling can shift an edge by a fraction of a pixel
+    if (length < oldLength - rounding)
+    {
+      return start; // a window that shrank is going back to where it was
+    }
+    double shown = start;
+    if (shown + length > oldStart + oldLength + rounding && shown + length > max)
+    {
+      shown = max - length;
+    }
+    if (shown < oldStart - rounding && shown < min)
+    {
+      shown = min;
+    }
+    return shown;
   }
 
   /**

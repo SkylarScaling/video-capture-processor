@@ -214,12 +214,81 @@ public class MainWindowSelectorSideTest
   }
 
   @Test
-  public void aWindowIsKeptWithinTheScreen()
+  public void openingAndClosingNearACornerLeavesTheWindowWhereItWas() throws Exception
   {
-    assertEquals(100, VideoCaptureProcessorController.within(100, 300, 0, 1000), 0);
-    assertEquals(700, VideoCaptureProcessorController.within(900, 300, 0, 1000), 0);
-    assertEquals(0, VideoCaptureProcessorController.within(-50, 300, 0, 1000), 0);
+    show("LEFT", false);
+    Rectangle2D screen = onFxThread(() -> Screen.getPrimary().getVisualBounds());
+
+    // Inside the corner, flush with it, and hanging past it (as a window's invisible borders do)
+    for (String side : new String[] { "_Left", "_Right", "_Bottom" })
+    {
+      choose(side);
+      for (double past : new double[] { -60, 0, 7, 100 })
+      {
+        onFxThread(() ->
+        {
+          stage.setX(screen.getMaxX() - stage.getWidth() + past);
+          stage.setY(screen.getMaxY() - stage.getHeight() + past);
+        });
+        Point2D start = controlsCorner();
+        for (int time = 1; time <= 3; time++)
+        {
+          String when = side + ", " + past + " past the corner, time " + time;
+          onFxThread(() -> panel().setExpanded(true));
+          if (side.equals("_Left"))
+          {
+            assertEquals(when + ": open, x", start.getX(), controlsCorner().getX(), 2);
+            assertEquals(when + ": open, y", start.getY(), controlsCorner().getY(), 2);
+          }
+          onFxThread(() -> panel().setExpanded(false));
+          assertEquals(when + ": closed, x", start.getX(), controlsCorner().getX(), 2);
+          assertEquals(when + ": closed, y", start.getY(), controlsCorner().getY(), 2);
+        }
+      }
+    }
+  }
+
+  @Test
+  public void aSelectorOpeningPastTheScreenEdgeIsBroughtIntoView() throws Exception
+  {
+    show(null, false);
+    Rectangle2D screen = onFxThread(() -> Screen.getPrimary().getVisualBounds());
+    onFxThread(() -> stage.setX(screen.getMaxX() - stage.getWidth()));
+
+    onFxThread(() -> panel().setExpanded(true));
+
+    assertTrue(stage.getX() + stage.getWidth() <= screen.getMaxX() + 2);
+  }
+
+  @Test
+  public void aWindowMovedByTheUserIsNotMovedBack() throws Exception
+  {
+    show(null, false);
+    Rectangle2D screen = onFxThread(() -> Screen.getPrimary().getVisualBounds());
+    onFxThread(() -> stage.setX(screen.getMaxX() - stage.getWidth()));
+    onFxThread(() -> panel().setExpanded(true)); // pushed left to fit
+
+    onFxThread(() -> stage.setX(screen.getMinX() + 100));
+    Point2D moved = controlsCorner();
+    onFxThread(() -> panel().setExpanded(false));
+
+    assertEquals(moved.getX(), controlsCorner().getX(), 2);
+  }
+
+  @Test
+  public void onlyWhatTheWindowGrewByIsMovedOntoTheScreen()
+  {
+    // reveal(start, length, oldStart, oldLength, screenStart, screenEnd)
+    assertEquals("fits", 100, VideoCaptureProcessorController.reveal(100, 700, 100, 300, 0, 1000), 0);
+    assertEquals("grew past the end", 300, VideoCaptureProcessorController.reveal(600, 700, 600, 300, 0, 1000), 0);
+    assertEquals("grew past the start", 0, VideoCaptureProcessorController.reveal(-350, 700, 50, 300, 0, 1000), 0);
+    assertEquals("already past the end and grew the other way", 307,
+        VideoCaptureProcessorController.reveal(307, 700, 707, 300, 0, 1000), 0);
+    assertEquals("shrinking never moves it", 707,
+        VideoCaptureProcessorController.reveal(707, 300, 307, 700, 0, 1000), 0);
+    assertEquals("a fraction of a pixel is not growth", 706.67,
+        VideoCaptureProcessorController.reveal(706.67, 301, 707, 300, 0, 1000), 0);
     assertEquals("too big: the top or left edge stays visible", 0,
-        VideoCaptureProcessorController.within(20, 1200, 0, 1000), 0);
+        VideoCaptureProcessorController.reveal(20, 1200, 20, 300, 0, 1000), 0);
   }
 }
