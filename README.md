@@ -2,7 +2,7 @@
 
 A small JavaFX desktop app for sorting game-capture recordings. Point it at the folder your capture software writes to, and it moves the newest recording (plus any clip marks you made while it was recording) into your keepers or clips folder.
 
-> **Status: work in progress.** This is a JavaFX rewrite of the older Swing app, [VideoCaptureProcessor](https://github.com/SkylarScaling/VideoCaptureProcessor), which remains the feature reference. Only part of that app has been ported so far (see [Status](#status)).
+This is a JavaFX rewrite of the older Swing app, [VideoCaptureProcessor](https://github.com/SkylarScaling/VideoCaptureProcessor). Every feature of that app has been ported; see [Status](#status) for what works and which ideas beyond it are still open.
 
 ## Requirements
 
@@ -87,7 +87,7 @@ Working:
 
 Known issues and gaps:
 
-- Every Swing feature is ported. Of the ideas that go beyond it (the E items in FEATURE_PARITY.md), E5, E7, E8 and E9 are not done, with the reasons given there.
+- Every Swing feature is ported. Of the ideas that go beyond it (the E items in FEATURE_PARITY.md), E5, E7, E8 and E9 are not done, with the reasons given there. Sorting the games (F1) is not done yet either.
 
 ## Project layout
 
