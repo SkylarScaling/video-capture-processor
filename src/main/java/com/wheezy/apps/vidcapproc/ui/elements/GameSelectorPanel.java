@@ -10,6 +10,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
+import javafx.geometry.Dimension2D;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -86,6 +87,23 @@ public class GameSelectorPanel extends BorderPane
     expanded.addListener((observable, wasExpanded, isExpanded) -> showExpanded(isExpanded));
     showExpanded(false);
     refreshSelection();
+  }
+
+  /**
+   * How much bigger than the main controls the window is with the panel on a side: the
+   * extra width, and the extra height. Worked out from the fixed sizes, so that the
+   * window can be placed without waiting for it to be laid out.
+   *
+   * @param controlsWidth the width of the main controls, which a panel below them may exceed
+   */
+  public static Dimension2D extent(GameSelectorSide side, boolean isExpanded, double controlsWidth)
+  {
+    if (side == GameSelectorSide.BOTTOM)
+    {
+      return new Dimension2D(isExpanded ? Math.max(0, CONTENT_WIDTH - controlsWidth) : 0,
+          HANDLE_THICKNESS + (isExpanded ? BOTTOM_CONTENT_HEIGHT : 0));
+    }
+    return new Dimension2D(HANDLE_THICKNESS + (isExpanded ? CONTENT_WIDTH : 0), 0);
   }
 
   public GameSelectorSide getSide()

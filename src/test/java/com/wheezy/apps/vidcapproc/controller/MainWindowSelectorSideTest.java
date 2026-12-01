@@ -248,6 +248,44 @@ public class MainWindowSelectorSideTest
     }
   }
 
+  /**
+   * A creep of a pixel or two each time only shows over many openings, and only showed
+   * on a monitor scaled differently from the main one, so every monitor is tried.
+   */
+  @Test
+  public void manyOpeningsInTheCornerOfEveryScreenDoNotMoveTheWindow() throws Exception
+  {
+    show("LEFT", false);
+    for (Screen screen : onFxThread(() -> java.util.List.copyOf(Screen.getScreens())))
+    {
+      Rectangle2D bounds = screen.getVisualBounds();
+      onFxThread(() ->
+      {
+        stage.setX(bounds.getMaxX() - stage.getWidth() + 7);
+        stage.setY(bounds.getMaxY() - stage.getHeight() + 7);
+      });
+      // The first time may settle the window onto a whole pixel
+      toggleTwice();
+      Point2D start = onFxThread(() -> new Point2D(stage.getX(), stage.getY()));
+
+      for (int time = 1; time <= 10; time++)
+      {
+        toggleTwice();
+        Point2D now = onFxThread(() -> new Point2D(stage.getX(), stage.getY()));
+        assertEquals(bounds + ", time " + time + ", x", start.getX(), now.getX(), 0.5);
+        assertEquals(bounds + ", time " + time + ", y", start.getY(), now.getY(), 0.5);
+      }
+    }
+  }
+
+  private void toggleTwice() throws Exception
+  {
+    onFxThread(() -> panel().toggle());
+    Thread.sleep(50); // let the system report the new size, as it would between two clicks
+    onFxThread(() -> panel().toggle());
+    Thread.sleep(50);
+  }
+
   @Test
   public void aSelectorOpeningPastTheScreenEdgeIsBroughtIntoView() throws Exception
   {

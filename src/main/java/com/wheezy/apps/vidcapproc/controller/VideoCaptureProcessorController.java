@@ -31,6 +31,8 @@ import javafx.concurrent.Task;
 import javafx.concurrent.Worker;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Dimension2D;
+import javafx.geometry.Pos;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
@@ -202,10 +204,8 @@ public class VideoCaptureProcessorController extends FXMLController
   /** Remembers whether the selector is open, and grows or shrinks the window to match. */
   private void gameSelectorToggled(boolean isExpanded)
   {
-    // The window has not been laid out again yet, so this is still where the controls are now
-    Point2D controls = controlsOnScreen();
     remember(VideoCaptureProcessorProperty.GAME_SELECTOR_VISIBLE_PROPERTY, Boolean.toString(isExpanded));
-    fitWindow(controls);
+    fitWindow(gameSelectorPanel.getSide(), !isExpanded);
   }
 
   /** The Games menu's Selector Position items: moves the selector and remembers where it was put. */
@@ -215,10 +215,11 @@ public class VideoCaptureProcessorController extends FXMLController
     GameSelectorSide side = event.getSource() == selectorLeftMenuItem ? GameSelectorSide.LEFT
         : event.getSource() == selectorBottomMenuItem ? GameSelectorSide.BOTTOM : GameSelectorSide.RIGHT;
 
-    Point2D controls = controlsOnScreen();
+    GameSelectorSide oldSide = gameSelectorPanel.getSide();
+    boolean wasExpanded = gameSelectorPanel.isExpanded();
     placeSelector(side);
     remember(VideoCaptureProcessorProperty.GAME_SELECTOR_SIDE_PROPERTY, side.name());
-    fitWindow(controls);
+    fitWindow(oldSide, wasExpanded);
   }
 
   private RadioMenuItem menuItemFor(GameSelectorSide side)
@@ -260,50 +261,70 @@ public class VideoCaptureProcessorController extends FXMLController
     }
   }
 
-  /** Where the main controls are on the screen, or null while the window is not showing. */
-  private Point2D controlsOnScreen()
-  {
-    Stage stage = getStage();
-    return stage != null && stage.isShowing() ? mainControls.localToScreen(0, 0) : null;
-  }
-
   /**
    * Resizes the window around the selector, and moves it so the main controls stay where
    * they were: a selector opening on the left grows the window to the left. If that would
    * put the new part off the screen, the window is moved to show it, and moved back by
    * the same amount the next time, unless the user has moved the window since.
+   * <p>
+   * The new position is worked out from the old one and the panel's fixed sizes. Asking
+   * where the controls are straight after resizing is unreliable: with monitors at
+   * different scales the answer is a few pixels out, and the window crept.
    *
-   * @param before where the controls were, or null if the window is not showing
+   * @param oldSide     the side the selector was on
+   * @param wasExpanded whether it was open
    */
-  private void fitWindow(Point2D before)
+  private void fitWindow(GameSelectorSide oldSide, boolean wasExpanded)
   {
-    if (before == null)
+    Stage stage = getStage();
+    if (stage == null || !stage.isShowing())
     {
       return;
     }
-    Stage stage = getStage();
+    GameSelectorSide side = gameSelectorPanel.getSide();
+    boolean isExpanded = gameSelectorPanel.isExpanded();
+    double controlsWidth = mainControls.prefWidth(-1);
+    Dimension2D oldExtent = GameSelectorPanel.extent(oldSide, wasExpanded, controlsWidth);
+    Dimension2D newExtent = GameSelectorPanel.extent(side, isExpanded, controlsWidth);
+    double oldControlsX = controlsX(oldSide, oldExtent);
+
     // Still the old position and size: nothing has resized the window yet
     Rectangle2D old = new Rectangle2D(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
     boolean stillWhereItWasPut = placedAt != null && placedAt.distance(old.getMinX(), old.getMinY()) < 1;
-    Point2D home = stillWhereItWasPut ? before.subtract(pushed) : before;
+    Point2D home = new Point2D(old.getMinX(), old.getMinY());
+    if (stillWhereItWasPut)
+    {
+      home = home.subtract(pushed);
+    }
 
     stage.sizeToScene();
-    stage.getScene().getRoot().applyCss();
-    stage.getScene().getRoot().layout();
 
-    Point2D after = mainControls.localToScreen(0, 0);
-    double x = stage.getX() + home.getX() - after.getX();
-    double y = stage.getY() + home.getY() - after.getY();
+    // The controls are always at the same height in the window, so only a side selector moves it
+    double x = home.getX() - (controlsX(side, newExtent) - oldControlsX);
+    double y = home.getY();
+    double width = old.getWidth() + newExtent.getWidth() - oldExtent.getWidth();
+    double height = old.getHeight() + newExtent.getHeight() - oldExtent.getHeight();
 
-    Rectangle2D screen = Screen.getScreensForRectangle(before.getX(), before.getY(), 1, 1).stream().findFirst()
-        .orElse(Screen.getPrimary()).getVisualBounds();
-    double shownX = reveal(x, stage.getWidth(), old.getMinX(), old.getWidth(), screen.getMinX(), screen.getMaxX());
-    double shownY = reveal(y, stage.getHeight(), old.getMinY(), old.getHeight(), screen.getMinY(), screen.getMaxY());
+    Rectangle2D screen = Screen.getScreensForRectangle(old.getMinX() + oldControlsX, old.getMinY(), 1, 1)
+        .stream().findFirst().orElse(Screen.getPrimary()).getVisualBounds();
+    double shownX = reveal(x, width, old.getMinX(), old.getWidth(), screen.getMinX(), screen.getMaxX());
+    double shownY = reveal(y, height, old.getMinY(), old.getHeight(), screen.getMinY(), screen.getMaxY());
     stage.setX(shownX);
     stage.setY(shownY);
 
     pushed = new Point2D(shownX - x, shownY - y);
     placedAt = new Point2D(stage.getX(), stage.getY());
+  }
+
+  /** How far the main controls are from the left of the window. */
+  private static double controlsX(GameSelectorSide side, Dimension2D extent)
+  {
+    return switch (side)
+    {
+      case LEFT -> extent.getWidth();
+      case RIGHT -> 0;
+      case BOTTOM -> extent.getWidth() / 2; // they are centered above a wider selector
+    };
   }
 
   /**
