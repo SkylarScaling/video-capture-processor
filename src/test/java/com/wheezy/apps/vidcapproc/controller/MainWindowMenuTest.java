@@ -30,7 +30,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -94,7 +94,7 @@ public class MainWindowMenuTest
     assertEquals(List.of("_File", "_Games"), menuBar(stage).getMenus().stream().map(Menu::getText).toList());
     assertEquals(List.of("_Always On Top", "_Set Folders..."),
         menu(stage, "_File").getItems().stream().map(MenuItem::getText).toList());
-    assertEquals(List.of("_Show Game Selector", "_Manage Games..."),
+    assertEquals(List.of("_Show Game Selector", "Selector _Position", "_Manage Games..."),
         menu(stage, "_Games").getItems().stream().map(MenuItem::getText).toList());
 
     assertEquals(ctrl(KeyCode.A), item(stage, "_File", "_Always On Top").getAccelerator());
@@ -113,8 +113,8 @@ public class MainWindowMenuTest
     VBox root = (VBox) stage.getScene().getRoot();
     assertEquals(2, root.getChildren().size());
     assertSame(menuBar(stage), root.getChildren().get(0));
-    HBox row = (HBox) root.getChildren().get(1);
-    assertSame(stage.getScene().getRoot().lookup("#gameSelectorPanel"), row.getChildren().get(1));
+    BorderPane body = (BorderPane) root.getChildren().get(1);
+    assertSame(stage.getScene().getRoot().lookup("#gameSelectorPanel"), body.getRight());
   }
 
   @Test

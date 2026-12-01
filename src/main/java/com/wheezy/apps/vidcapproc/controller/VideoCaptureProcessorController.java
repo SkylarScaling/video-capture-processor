@@ -17,6 +17,7 @@ import com.wheezy.apps.vidcapproc.ui.VideoCaptureProcessorResources;
 import com.wheezy.apps.vidcapproc.ui.components.VideoCaptureProcessorStage;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorButton;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorPanel;
+import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorSide;
 import com.wheezy.apps.vidcapproc.utils.FileCleanupTask;
 import com.wheezy.apps.vidcapproc.utils.FileMoveTask;
 import com.wheezy.apps.vidcapproc.utils.SaveActionType;
@@ -30,6 +31,7 @@ import javafx.concurrent.Task;
 import javafx.concurrent.Worker;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -40,10 +42,12 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.layout.BorderPane;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
@@ -89,6 +93,21 @@ public class VideoCaptureProcessorController extends FXMLController
 
   @FXML
   private CheckMenuItem showGameSelectorMenuItem;
+
+  @FXML
+  private BorderPane mainBody;
+
+  @FXML
+  private Node mainControls;
+
+  @FXML
+  private RadioMenuItem selectorLeftMenuItem;
+
+  @FXML
+  private RadioMenuItem selectorRightMenuItem;
+
+  @FXML
+  private RadioMenuItem selectorBottomMenuItem;
 
   /** Moves and cleanups in progress. Closing the window while this is above zero asks first. */
   private int runningTasks;
@@ -159,6 +178,9 @@ public class VideoCaptureProcessorController extends FXMLController
     selection.selectedGameProperty().addListener((observable, oldGame, newGame) -> showSelectedGame(newGame));
 
     // Start as the user left it. This comes before the listener below, so it neither saves nor resizes.
+    GameSelectorSide side = propertiesInstance.getGameSelectorSide();
+    placeSelector(side);
+    menuItemFor(side).setSelected(true);
     gameSelectorPanel.setExpanded(Boolean
         .parseBoolean(propertiesInstance.getProperty(VideoCaptureProcessorProperty.GAME_SELECTOR_VISIBLE_PROPERTY)));
     gameSelectorPanel.expandedProperty()
@@ -176,8 +198,53 @@ public class VideoCaptureProcessorController extends FXMLController
   /** Remembers whether the selector is open, and grows or shrinks the window to match. */
   private void gameSelectorToggled(boolean isExpanded)
   {
-    propertiesInstance.setProperty(VideoCaptureProcessorProperty.GAME_SELECTOR_VISIBLE_PROPERTY,
-        Boolean.toString(isExpanded));
+    // The window has not been laid out again yet, so this is still where the controls are now
+    Point2D controls = controlsOnScreen();
+    remember(VideoCaptureProcessorProperty.GAME_SELECTOR_VISIBLE_PROPERTY, Boolean.toString(isExpanded));
+    fitWindow(controls);
+  }
+
+  /** The Games menu's Selector Position items: moves the selector and remembers where it was put. */
+  @FXML
+  void chooseSelectorSide(ActionEvent event)
+  {
+    GameSelectorSide side = event.getSource() == selectorLeftMenuItem ? GameSelectorSide.LEFT
+        : event.getSource() == selectorBottomMenuItem ? GameSelectorSide.BOTTOM : GameSelectorSide.RIGHT;
+
+    Point2D controls = controlsOnScreen();
+    placeSelector(side);
+    remember(VideoCaptureProcessorProperty.GAME_SELECTOR_SIDE_PROPERTY, side.name());
+    fitWindow(controls);
+  }
+
+  private RadioMenuItem menuItemFor(GameSelectorSide side)
+  {
+    return switch (side)
+    {
+      case LEFT -> selectorLeftMenuItem;
+      case RIGHT -> selectorRightMenuItem;
+      case BOTTOM -> selectorBottomMenuItem;
+    };
+  }
+
+  private void placeSelector(GameSelectorSide side)
+  {
+    // A node can only be in one place, so it leaves its old one before taking the new one
+    mainBody.setLeft(null);
+    mainBody.setRight(null);
+    mainBody.setBottom(null);
+    gameSelectorPanel.setSide(side);
+    switch (side)
+    {
+      case LEFT -> mainBody.setLeft(gameSelectorPanel);
+      case RIGHT -> mainBody.setRight(gameSelectorPanel);
+      case BOTTOM -> mainBody.setBottom(gameSelectorPanel);
+    }
+  }
+
+  private void remember(VideoCaptureProcessorProperty property, String value)
+  {
+    propertiesInstance.setProperty(property, value);
     try
     {
       propertiesInstance.storeProperties();
@@ -187,25 +254,51 @@ public class VideoCaptureProcessorController extends FXMLController
       // Not worth interrupting the user over
       logger.log(Level.WARNING, "Property Store Error", e);
     }
-
-    Stage stage = getStage();
-    if (stage != null && stage.isShowing())
-    {
-      stage.sizeToScene();
-      keepOnScreen(stage);
-    }
   }
 
-  /** A window that grew to the right near the edge of the screen is moved left so it is not cut off. */
+  /** Where the main controls are on the screen, or null while the window is not showing. */
+  private Point2D controlsOnScreen()
+  {
+    Stage stage = getStage();
+    return stage != null && stage.isShowing() ? mainControls.localToScreen(0, 0) : null;
+  }
+
+  /**
+   * Resizes the window around the selector, and moves it so the main controls stay where
+   * they were: a selector opening on the left grows the window to the left.
+   *
+   * @param before where the controls were, or null if the window is not showing
+   */
+  private void fitWindow(Point2D before)
+  {
+    if (before == null)
+    {
+      return;
+    }
+    Stage stage = getStage();
+    stage.sizeToScene();
+    stage.getScene().getRoot().applyCss();
+    stage.getScene().getRoot().layout();
+
+    Point2D after = mainControls.localToScreen(0, 0);
+    stage.setX(stage.getX() + before.getX() - after.getX());
+    stage.setY(stage.getY() + before.getY() - after.getY());
+    keepOnScreen(stage);
+  }
+
+  /** A window that grew past the edge of the screen is moved back so it is not cut off. */
   private static void keepOnScreen(Stage stage)
   {
-    Rectangle2D bounds = Screen.getScreensForRectangle(stage.getX(), stage.getY(), 1, 1).stream().findFirst()
-        .orElse(Screen.getPrimary()).getVisualBounds();
-    double overflow = stage.getX() + stage.getWidth() - bounds.getMaxX();
-    if (overflow > 0)
-    {
-      stage.setX(Math.max(bounds.getMinX(), stage.getX() - overflow));
-    }
+    Rectangle2D bounds = Screen.getScreensForRectangle(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight())
+        .stream().findFirst().orElse(Screen.getPrimary()).getVisualBounds();
+    stage.setX(within(stage.getX(), stage.getWidth(), bounds.getMinX(), bounds.getMaxX()));
+    stage.setY(within(stage.getY(), stage.getHeight(), bounds.getMinY(), bounds.getMaxY()));
+  }
+
+  /** The nearest start for a span of this length that fits between the limits; the lower limit wins if it can't. */
+  static double within(double start, double length, double min, double max)
+  {
+    return Math.max(min, Math.min(start, max - length));
   }
 
   /**

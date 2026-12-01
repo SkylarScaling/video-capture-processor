@@ -5,10 +5,12 @@
 <?import javafx.scene.control.Menu?>
 <?import javafx.scene.control.MenuBar?>
 <?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.RadioMenuItem?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.input.KeyCodeCombination?>
 <?import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorButton?>
 <?import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorPanel?>
-<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressBar?>
@@ -44,6 +46,17 @@
 						<KeyCodeCombination alt="UP" code="S" control="DOWN" meta="UP" shift="UP" shortcut="UP" />
 					</accelerator>
 				</CheckMenuItem>
+				<Menu mnemonicParsing="true" text="Selector _Position">
+					<items>
+						<RadioMenuItem fx:id="selectorLeftMenuItem" mnemonicParsing="true" onAction="#chooseSelectorSide" text="_Left">
+							<toggleGroup>
+								<ToggleGroup fx:id="selectorSideGroup" />
+							</toggleGroup>
+						</RadioMenuItem>
+						<RadioMenuItem fx:id="selectorRightMenuItem" mnemonicParsing="true" onAction="#chooseSelectorSide" text="_Right" toggleGroup="$selectorSideGroup" />
+						<RadioMenuItem fx:id="selectorBottomMenuItem" mnemonicParsing="true" onAction="#chooseSelectorSide" text="_Bottom" toggleGroup="$selectorSideGroup" />
+					</items>
+				</Menu>
 				<MenuItem fx:id="manageGamesMenuItem" mnemonicParsing="true" onAction="#manageGames" text="_Manage Games...">
 					<accelerator>
 						<KeyCodeCombination alt="UP" code="G" control="DOWN" meta="UP" shift="UP" shortcut="UP" />
@@ -53,9 +66,9 @@
 		</Menu>
 	</menus>
 </MenuBar>
-<HBox style="-fx-background-color: white;">
-	<children>
-<AnchorPane minWidth="277.0" prefHeight="320.0" prefWidth="277.0" style="-fx-background-color: white;">
+<BorderPane fx:id="mainBody" style="-fx-background-color: white;">
+<center>
+<AnchorPane fx:id="mainControls" maxWidth="277.0" minWidth="277.0" prefHeight="320.0" prefWidth="277.0" style="-fx-background-color: white;">
 	<children>
 		<VBox alignment="CENTER" layoutX="125.0" AnchorPane.leftAnchor="125.0" AnchorPane.rightAnchor="15.0" AnchorPane.topAnchor="0.0">
 			<children>
@@ -149,8 +162,10 @@
 		</Button>
 	</children>
 </AnchorPane>
+</center>
+<right>
 <GameSelectorPanel fx:id="gameSelectorPanel" />
-	</children>
-</HBox>
+</right>
+</BorderPane>
 	</children>
 </VBox>

@@ -12,7 +12,8 @@ public enum VideoCaptureProcessorProperty
   FRAME_LOCATION_X_PROPERTY("FrameLocationX"),
   FRAME_LOCATION_Y_PROPERTY("FrameLocationY"),
   CAPTURE_NAME_FORMAT_PROPERTY("CaptureNameFormat"),
-  GAME_FOLDERS_PROPERTY("GameFolders");
+  GAME_FOLDERS_PROPERTY("GameFolders"),
+  GAME_SELECTOR_SIDE_PROPERTY("GameSelectorSide");
 
   private String name;
 
