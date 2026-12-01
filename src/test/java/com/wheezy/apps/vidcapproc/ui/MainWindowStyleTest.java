@@ -66,6 +66,20 @@ public class MainWindowStyleTest
   }
 
   @Test
+  public void theMainButtonsAreTheSameSize() throws Exception
+  {
+    Parent root = loadStyled();
+
+    Button keepers = onFxThread(() -> (Button) root.lookup("#keepersButton"));
+    for (String id : new String[] { "clipsButton", "markClipButton" })
+    {
+      Button button = onFxThread(() -> (Button) root.lookup("#" + id));
+      assertEquals(id, keepers.getWidth(), button.getWidth(), 0.01);
+      assertEquals(id, keepers.getHeight(), button.getHeight(), 0.01);
+    }
+  }
+
+  @Test
   public void theStylesheetDoesNotUndoTheFlash() throws Exception
   {
     Parent root = loadStyled();
