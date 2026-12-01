@@ -100,7 +100,7 @@ Tracks what the original Swing app ([`VideoCaptureProcessor`](https://github.com
 - [x] **D2. Add, edit and delete games.**
   - Port notes: done. **Delete now asks for confirmation** (Swing deleted at once); the icon file is not deleted. If a change cannot be saved, it is undone and the user is told.
 - [x] **D3. Reorder games** with up and down.
-  - Port notes: done, with the arrows disabled at the ends. Send-to-top, send-to-bottom and drag and drop (from the Swing TODO list) are not done.
+  - Port notes: done, with the arrows disabled at the ends. Send-to-top, send-to-bottom and drag and drop (from the Swing TODO list) are not done. **Changed from Swing:** the manager and the game selector show the games newest first (`GameCatalog.newestFirst`), so a new game appears at the top. `SavedGames.xml` keeps its order, oldest first, and the arrows move a row the way it looks. Sorting is F1.
 - [x] **D4. Click a game to toggle whether it is displayed** in the selector.
   - Port notes: done. Clicking the Edit, Delete or arrow buttons does not toggle.
 - [x] **D5. Game editor** with title, filename label, and an icon chosen with a file browser and preview.
@@ -137,6 +137,13 @@ These were never built in Swing. They are recorded here so they can be taken up,
   - Port notes: **not done, by decision.** It needs an image search service, which means an API key or scraping a web page that can change or break, and sending game names to a third party. The game editor's file chooser already takes any PNG, JPG, GIF or BMP.
 - [x] **E10.** System tray icon.
   - Port notes: done (`MainWindowTray`). The icon shows in the notification area with the app's icon. Clicking it restores the window if it is minimized and brings it to the front. Its right-click menu has **Keepers**, **Clips**, **Mark Clip** and **Exit** (Exit asks the same "Close Anyway" question as the close button when work is running). Closing the window still ends the app and removes the icon. **Decision:** no minimize-to-tray, since hiding the window would need the app to stay alive with no window. Not tried on screen: only the menu and the restore were tested.
+
+## F. Ideas for the port
+
+Wanted features that come from neither the Swing app nor its TODO list.
+
+- [ ] **F1.** Sort the games in the game manager and the game selector.
+  - Notes: today both show the games newest first (the reverse of the order in `SavedGames.xml`), and the manager's arrows reorder them by hand. To decide: which sort orders (for example title, date added, custom), whether the choice is remembered, whether both screens share it, and what the arrows do while a sort is active. The file does not record when a game was added, so "date added" means file order, which the arrows change.
 
 ---
 

@@ -79,16 +79,18 @@ public class GameManagerController extends FXMLController
       }
     }
 
+    // The rows show the catalog newest first, so up on screen is down in the catalog
+
     @Override
     public void moveUp(Game game)
     {
-      attempt(() -> catalog.moveUp(game));
+      attempt(() -> catalog.moveDown(game));
     }
 
     @Override
     public void moveDown(Game game)
     {
-      attempt(() -> catalog.moveDown(game));
+      attempt(() -> catalog.moveUp(game));
     }
   };
 
@@ -126,7 +128,7 @@ public class GameManagerController extends FXMLController
   {
     double scrollPosition = gameScrollPane.getVvalue();
 
-    List<Game> games = catalog.getGames();
+    List<Game> games = catalog.newestFirst();
     gameListBox.getChildren().clear();
     for (int i = 0; i < games.size(); i++)
     {

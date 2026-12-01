@@ -175,7 +175,7 @@ public class GameSelectorPanel extends HBox
     noneButton.setOnAction(event -> selection.select(null));
     gamesPane.getChildren().add(noneButton);
 
-    for (Game game : catalog.getGames())
+    for (Game game : catalog.newestFirst())
     {
       if (game.isDisplayed())
       {

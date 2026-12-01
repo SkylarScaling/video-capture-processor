@@ -103,11 +103,11 @@ public class GameManagerControllerTest
   }
 
   @Test
-  public void listsEveryGameInOrderWithASummary() throws Exception
+  public void listsEveryGameNewestFirstWithASummary() throws Exception
   {
     Parent root = load(catalogWith(game("Alpha", "A", true), game("Beta", "B", false), game("Gamma", "G", true)));
 
-    assertEquals(List.of("Alpha", "Beta", "Gamma"), onFxThread(() -> rowTitles(root)));
+    assertEquals(List.of("Gamma", "Beta", "Alpha"), onFxThread(() -> rowTitles(root)));
     assertEquals("3 games, 2 displayed", onFxThread(() -> summary(root)));
   }
 
@@ -132,7 +132,6 @@ public class GameManagerControllerTest
       try
       {
         catalog.add(beta);
-        catalog.moveUp(beta);
       }
       catch (Exception e)
       {
@@ -152,30 +151,38 @@ public class GameManagerControllerTest
     GameCatalog catalog = catalogWith(alpha, beta);
     Parent root = load(catalog);
 
-    // Move Alpha down with its arrow button
-    onFxThread(() ->
-    {
-      for (Node node : rows(root).get(0).lookupAll(".button"))
-      {
-        if ("▼".equals(((Button) node).getText()))
-        {
-          ((Button) node).fire();
-        }
-      }
-    });
+    // Beta, added last, is on top. Its down arrow moves it below Alpha, and the up arrow brings it back
+    onFxThread(() -> press(root, 0, "▼"));
+    assertEquals(List.of("Alpha", "Beta"), onFxThread(() -> rowTitles(root)));
+    onFxThread(() -> press(root, 1, "▲"));
     assertEquals(List.of("Beta", "Alpha"), onFxThread(() -> rowTitles(root)));
+    onFxThread(() -> press(root, 0, "▼"));
+    assertEquals(List.of("Alpha", "Beta"), onFxThread(() -> rowTitles(root)));
 
-    // Toggle Alpha (now second) by clicking its row
-    onFxThread(() -> javafx.event.Event.fireEvent(rows(root).get(1), new javafx.scene.input.MouseEvent(
+    // Toggle Alpha (now first) by clicking its row
+    onFxThread(() -> javafx.event.Event.fireEvent(rows(root).get(0), new javafx.scene.input.MouseEvent(
         javafx.scene.input.MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0, javafx.scene.input.MouseButton.PRIMARY, 1, false,
         false, false, false, true, false, false, true, false, false, null)));
     assertFalse(alpha.isDisplayed());
     assertEquals("2 games, 1 displayed", onFxThread(() -> summary(root)));
 
-    // Everything was saved, in order
+    // Everything was saved; the file keeps the oldest first, the reverse of the screen
     GameCatalog reloaded = new GameCatalog(new File(temp.getRoot(), "SavedGames.xml"));
     reloaded.load();
     assertEquals(List.of("Beta", "Alpha"), reloaded.getGames().stream().map(Game::getGameTitle).toList());
     assertFalse(reloaded.getGames().get(1).isDisplayed());
+  }
+
+  private static void press(Parent root, int row, String arrow)
+  {
+    for (Node node : rows(root).get(row).lookupAll(".button"))
+    {
+      if (arrow.equals(((Button) node).getText()))
+      {
+        ((Button) node).fire();
+        return;
+      }
+    }
+    throw new AssertionError("no " + arrow + " button in row " + row);
   }
 }
