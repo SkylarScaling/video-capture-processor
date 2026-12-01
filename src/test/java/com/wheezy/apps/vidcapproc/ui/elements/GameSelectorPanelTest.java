@@ -56,7 +56,7 @@ public class GameSelectorPanelTest
     return game;
   }
 
-  /** Alpha and Gamma are displayed; Beta is hidden. */
+  /** Alpha and Gamma are displayed; Beta is hidden. The icons show newest first. */
   private void open() throws Exception
   {
     catalog = new GameCatalog(new File(temp.getRoot(), "SavedGames.xml"));
@@ -137,7 +137,7 @@ public class GameSelectorPanelTest
     open();
 
     // The first is the stand-in for no game, which has no title
-    assertEquals(List.of("null", "Alpha", "Gamma"), iconTitles());
+    assertEquals(List.of("null", "Gamma", "Alpha"), iconTitles());
   }
 
   @Test
@@ -147,13 +147,13 @@ public class GameSelectorPanelTest
     assertEquals("Game: None", onFxThread(this::nameLabel));
     assertTrue("no game is the starting selection", highlighted(0));
 
-    onFxThread(() -> panel.gameButtons().get(2).fire()); // Gamma
+    onFxThread(() -> panel.gameButtons().get(1).fire()); // Gamma
 
     assertSame(gamma, selection.getSelectedGame());
     assertEquals("Game: Gamma", onFxThread(this::nameLabel));
     assertFalse(highlighted(0));
-    assertFalse(highlighted(1));
-    assertTrue(highlighted(2));
+    assertTrue(highlighted(1));
+    assertFalse(highlighted(2));
   }
 
   @Test
@@ -161,13 +161,13 @@ public class GameSelectorPanelTest
   {
     open();
     selection.select(alpha);
-    assertTrue(highlighted(1));
+    assertTrue(highlighted(2));
 
     onFxThread(() -> panel.gameButtons().get(0).fire());
 
     assertNull(selection.getSelectedGame());
     assertTrue(highlighted(0));
-    assertFalse(highlighted(1));
+    assertFalse(highlighted(2));
     assertEquals("Game: None", onFxThread(this::nameLabel));
   }
 
@@ -184,7 +184,7 @@ public class GameSelectorPanelTest
       return created;
     });
 
-    assertTrue(onFxThread(() -> fresh.gameButtons().get(2).getStyle().contains(SELECTED_MARKER)));
+    assertTrue(onFxThread(() -> fresh.gameButtons().get(1).getStyle().contains(SELECTED_MARKER)));
     assertEquals("Game: Gamma", ((Label) ((VBox) fresh.getChildren().get(1)).getChildren().get(0)).getText());
   }
 
@@ -207,7 +207,7 @@ public class GameSelectorPanelTest
       }
     });
 
-    assertEquals(List.of("null", "Beta", "Gamma", "Delta"), iconTitles());
+    assertEquals(List.of("null", "Delta", "Gamma", "Beta"), iconTitles());
   }
 
   @Test
@@ -253,7 +253,7 @@ public class GameSelectorPanelTest
     });
 
     assertEquals("Game: Alpha Prime", onFxThread(this::nameLabel));
-    assertTrue("its icon is highlighted in the same place", highlighted(1));
+    assertTrue("its icon is highlighted in the same place", highlighted(2));
   }
 
   @Test
@@ -268,5 +268,61 @@ public class GameSelectorPanelTest
 
     assertEquals("Manage Games...", ((Button) last).getText());
     assertEquals(List.of("manage"), calls);
+  }
+
+  @Test
+  public void gameIconsHaveAnEditItemInTheirRightClickMenu() throws Exception
+  {
+    open();
+
+    List<String> menus = onFxThread(() -> panel.gameButtons().stream()
+        .map(button -> button.getContextMenu() == null ? "none"
+            : button.getContextMenu().getItems().get(0).getText())
+        .toList());
+
+    assertEquals("no game has nothing to edit", List.of("none", "Edit...", "Edit..."), menus);
+  }
+
+  @Test
+  public void editingAnIconHandsThatGameToTheEditHandler() throws Exception
+  {
+    open();
+    List<Game> asked = new ArrayList<>();
+    onFxThread(() ->
+    {
+      panel.setOnEditGame(asked::add);
+      return null;
+    });
+
+    onFxThread(() ->
+    {
+      panel.gameButtons().get(1).getContextMenu().getItems().get(0).fire(); // None, Gamma, Alpha
+      return null;
+    });
+
+    assertEquals(1, asked.size());
+    assertSame(gamma, asked.get(0));
+    assertNull("editing does not select the game", selection.getSelectedGame());
+  }
+
+  @Test
+  public void theEditHandlerSurvivesTheIconsBeingRebuilt() throws Exception
+  {
+    open();
+    List<Game> asked = new ArrayList<>();
+    onFxThread(() ->
+    {
+      panel.setOnEditGame(asked::add);
+      return null;
+    });
+
+    catalog.add(game("Delta", "D", true)); // the icons are rebuilt
+    onFxThread(() ->
+    {
+      panel.gameButtons().get(1).getContextMenu().getItems().get(0).fire();
+      return null;
+    });
+
+    assertEquals("Delta", asked.get(0).getGameTitle());
   }
 }

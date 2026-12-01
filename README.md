@@ -2,7 +2,7 @@
 
 A small JavaFX desktop app for sorting game-capture recordings. Point it at the folder your capture software writes to, and it moves the newest recording (plus any clip marks you made while it was recording) into your keepers or clips folder.
 
-> **Status: work in progress.** This is a JavaFX rewrite of the older Swing app, [VideoCaptureProcessor](https://github.com/SkylarScaling/VideoCaptureProcessor), which remains the feature reference. Only part of that app has been ported so far (see [Status](#status)).
+This is a JavaFX rewrite of the older Swing app, [VideoCaptureProcessor](https://github.com/SkylarScaling/VideoCaptureProcessor). Every feature of that app has been ported; see [Status](#status) for what works and which ideas beyond it are still open.
 
 ## Requirements
 
@@ -16,11 +16,41 @@ mvn clean package
 java --enable-native-access=javafx.graphics -p "target/video-capture-processor-1.0-SNAPSHOT.jar;target/modules" -m com.wheezy.apps.vidcapproc/com.wheezy.apps.vidcapproc.VideoCaptureProcessor
 ```
 
-The app is a Java module (`module-info.java`) and runs on the **module path**, which is how JavaFX is supported. `mvn package` copies the runtime dependencies into `target/modules`, so run the command above from the project folder. The JavaFX jars copied there are the Windows ones; on another OS, change the `win` classifier in `pom.xml`.
+The app is a Java module (`module-info.java`) and runs on the **module path**, which is how JavaFX is supported. `mvn package` copies the runtime dependencies into `target/modules`, so run the command above from the project folder. The JavaFX jars copied there match the building system: Windows by default, Linux (x64 or ARM64) through profiles in `pom.xml`. On Linux, separate the two module path entries with `:` instead of `;`.
 
-In Eclipse, run the shared `video-capture-processor.launch` configuration (Run → Run Configurations → Java Application → video-capture-processor). It starts `VideoCaptureProcessor` with the project folder as the working directory, so it uses the project's `CapProcConfig.xml`.
+In Eclipse, run the shared Maven Build configuration `video-capture-processor (javafx run)` (it runs `javafx:run` with the project folder as the working directory, so it uses the project's `CapProcConfig.xml`). A plain Java Application launch cannot put the dependencies on the module path.
 
 Run the tests with `mvn test`. To run one test: `mvn test -Dtest=FileMoveTaskTest`.
+
+## Package the app
+
+One script per system builds the app (including the tests) and uses `jpackage` to create an application folder with its own Java runtime, so the PC running it needs neither Java nor JavaFX. The building PC needs the [requirements](#requirements). Package on the system you want to run on: `jpackage` cannot build for another one.
+
+### Windows
+
+Double-click `package.cmd`, or run it from the project folder:
+
+```powershell
+.\package.cmd -Destination D:\Apps
+```
+
+This creates `D:\Apps\VideoCaptureProcessor\VideoCaptureProcessor.exe`. Options: `-Destination <folder>` (default: the project's `dist` folder), `-JavaHome <jdk folder>` (default: the newest JDK 25+ in `JAVA_HOME`, on the `PATH` or in the usual install folders) and `-SkipTests`. Don't put the app under Program Files, where it can't save anything. The `.exe` icon is `packaging/VideoCaptureProcessor.ico`, made from the app's PNG icon; replace the file to change it.
+
+### Linux (Mint, Ubuntu, Fedora...)
+
+Install a JDK 25 or newer (a distro package, or a `.tar.gz` unpacked under `/opt`), Maven and `binutils`, then run in the project folder:
+
+```bash
+bash package.sh --destination ~/Apps --menu-entry
+```
+
+This creates `~/Apps/VideoCaptureProcessor`. Start it with `VideoCaptureProcessor.sh` inside that folder, or from the applications menu if you passed `--menu-entry`. Options: `-d`/`--destination` (default: `dist`), `-j`/`--java-home`, `-m`/`--menu-entry`, `-s`/`--skip-tests`. The tests open windows, so run the script from a desktop session; from SSH or another place without a display, pass `--skip-tests`.
+
+The check that refuses to move a recording still being written only works on Windows, so on Linux wait until recording has stopped.
+
+### Data in a packaged app
+
+The app keeps its [data](#configuration) in the folder it is started from. For a packaged app that is the application folder (double-clicking the `.exe`, or using `VideoCaptureProcessor.sh` or the menu entry), so leave a Windows shortcut's "Start in" set to it. To keep your current setup, copy `CapProcConfig.xml`, `SavedGames.xml`, `images/` and `clips/` there. Folder paths saved in the settings are specific to one PC and system. Running a script again replaces only the program files, so the data stays. Close the app first.
 
 ## Configuration
 
@@ -42,18 +72,22 @@ The full checklist of what has and hasn't been ported from the Swing app is in [
 Working:
 
 - Settings dialog (capture, keepers and clips folders, always on top)
-- **Keepers** and **Clips** find the newest file in the capture folder and move it to the keepers or clips folder, along with other files that share its name and its `.clips` mark file, on a background thread. If a folder isn't set, the app tells you to configure it in Settings. Both buttons are disabled while a move runs, and problems are reported in a dialog and logged to the console.
-- **Mark Clip** records how far into the current recording you are, so you can find the moment later. It reads the recording's start time from its filename, so capture files must be named `yyyy-MM-dd HH-mm-ss` (for example `2024-05-17 20-14-06.mp4`, the OBS filename format). Type an optional label first, and it is saved with the mark, as in `12:34 (nice shot)`. Marks are appended to `clips/<capture name>.clips` in the working directory, one per line, and move with the capture when you press Keepers or Clips.
+- **Keepers** and **Clips** find the newest file in the capture folder and move it to the keepers or clips folder, along with other files that share its name and its `.clips` mark file, on a background thread. If a folder isn't set, the app tells you to configure it in Settings. Both buttons are disabled while a move runs, and problems are reported in a dialog and logged to the console. A missing destination folder is created, a file that is already in the destination is never overwritten (nothing is moved and you are told), a recording that is still open in your recorder is not moved (nothing is moved and you are told), and if a move fails part way the files already moved are put back.
+- **Mark Clip** records how far into the current recording you are, so you can find the moment later. It reads the recording's start time from its filename, so capture files must be named like `yyyy-MM-dd HH-mm-ss` (for example `2024-05-17 20-14-06.mp4`, the OBS filename format). Type an optional label first, and it is saved with the mark, as in `12:34 (nice shot)`. Other recorders' names work too (`2024_5_17_20_14_6`, `20240517201406`): Settings can detect the format (the default) or be set to one. Marks are appended to `clips/<capture name>.clips` in the working directory, one per line, and move with the capture when you press Keepers or Clips.
 - **Filename label** (the box under Keepers): text typed there is added to the front of the saved file names by both Keepers and Clips, so `2024-05-17 20-14-06.mp4` becomes `ace_2024-05-17 20-14-06.mp4`. Characters that aren't safe in filenames become underscores, and the box is cleared after a successful move. It is separate from the Mark Clip label.
 - **Cleanup** (the trash button) deletes every file in the capture folder, permanently, after asking you to confirm (it shows the folder and the number of files). If you have marked clips, it then offers **Save Clips First**, which moves the marked captures and their marks to the Clips folder before deleting the rest, or **Delete Everything**. If saving a clip fails, nothing is deleted. Subfolders are never touched, it refuses to clean the top of a drive, and files still open in your recorder are reported as not deleted.
-- **Game selector**: a collapsible panel on the right side of the window. The narrow strip at the right edge, or the game button at the top left, opens it, and the window widens to show an icon for each displayed game (the first icon, with a "?", means no game). Click a game to select it, with a red border and its name above the grid, then click the strip again to collapse the panel and shrink the window back. The game button always shows the selected game's icon, and the choice and whether the panel is open are remembered. When a game is selected, its filename label goes at the very front of saved file names, so with the label `BF3` a capture becomes `BF3_ace_2024-05-17 20-14-06.mp4`, and Cleanup's **Save Clips First** names the clips it keeps `BF3_<name>`.
+- **Game selector**: a collapsible panel on the right of the window, or on the left or below it (**Games > Selector Position**, remembered). Its narrow strip, or the game button at the top left, opens it, and the window grows to show an icon for each displayed game (the first icon, with a "?", means no game). Click a game to select it, with a red border and its name above the grid (right-click a game and choose **Edit...** to change its title, label or icon), then click the strip again to collapse the panel and shrink the window back. The main buttons stay where they are on the screen unless the window would go off the edge. The game button always shows the selected game's icon, and the choice and whether the panel is open are remembered. When a game is selected, its filename label goes at the very front of saved file names, so with the label `BF3` a capture becomes `BF3_ace_2024-05-17 20-14-06.mp4`, and Cleanup's **Save Clips First** names the clips it keeps `BF3_<name>`.
 - **Game manager** (the **Manage Games...** button at the bottom of the game selector): lists your games with their icons, filename labels and whether each is displayed. Add, edit, delete (after confirming), reorder with the arrows, and click a game to show or hide it. Games are saved to `SavedGames.xml` as soon as you change them, in the same format as the Swing app. The editor takes a title (unique), an optional filename label (letters, numbers, dashes, underscores and periods) and an icon, which is scaled to fit 64×64 and stored in `images/`. A game whose icon file is missing shows a default icon.
 - **Hotkeys:** **F1** presses Keepers, **F2** presses Clips and **F3** presses Mark Clip, anywhere in the main window (including while typing a label). A button flashes briefly whenever it is used. A hotkey does nothing while its button is disabled, for example during a file move.
+- **Progress and closing:** while a move or cleanup runs, a thin progress bar at the bottom of the window shows how far along it is (it fills file by file, and stays animated until the first file is done and during cleanup), and the status line says what is happening. If you close the window during that, the app asks **Close Anyway** or **Cancel**. Closing anyway lets the work finish in the background, but you will not be told whether it succeeded.
+- **Settings options:** *Capture file names* tells Mark Clip how your recorder names its files (detected automatically by default). *Keep each game's keepers and clips in its own folder* (off by default) saves into `<folder>/<game title>/` when a game is selected, for Keepers, Clips and Cleanup's Save Clips First.
+- **Tray icon:** an icon in the notification area brings the window to the front when clicked, and its menu has Keepers, Clips, Mark Clip and Exit. Closing the window still quits the app.
+- **Menu bar:** **File** has **Always On Top** (Ctrl+A) and **Set Folders...** (opens Settings), **Games** has **Show Game Selector** (Ctrl+S), **Selector Position** (Left, Right or Bottom) and **Manage Games...** (Ctrl+G). Alt plus the underlined letter opens a menu. Always On Top applies at once and is remembered. While a text box has focus, Ctrl+A selects its text instead.
+- **Log file:** problems are logged to `logs/CapProc.log` in the working directory (as well as the console), with stack traces. A log over 1 MB is set aside as `CapProc.log.1` the next time the app starts. Look there first if something goes wrong.
 
 Known issues and gaps:
 
-- Not yet ported from the Swing app: the menu bar and its Ctrl shortcuts, a close warning while a file move is running, a log file, and a progress bar. See FEATURE_PARITY.md.
-- A multi-file move that fails partway is not rolled back, and a missing destination folder is not created.
+- Every Swing feature is ported. Of the ideas that go beyond it (the E items in FEATURE_PARITY.md), E5, E7, E8 and E9 are not done, with the reasons given there. Sorting the games (F1) is not done yet either.
 
 ## Project layout
 

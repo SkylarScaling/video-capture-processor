@@ -78,9 +78,10 @@ public class MainWindowGameSelectorTest
     FxTestSupport.useTemporaryAppData(temp.getRoot());
     Parent root = loadMainWindow();
 
-    javafx.scene.layout.HBox row = (javafx.scene.layout.HBox) root;
-    assertEquals("controls first, then the selector on the right", 2, row.getChildren().size());
-    assertSame(panel(root), row.getChildren().get(1));
+    // The menu bar is above the body, which holds the controls and, to their right, the selector
+    javafx.scene.layout.BorderPane body = (javafx.scene.layout.BorderPane) panel(root).getParent();
+    assertSame(root.lookup("#mainControls"), body.getCenter());
+    assertSame(panel(root), body.getRight());
   }
 
   @Test

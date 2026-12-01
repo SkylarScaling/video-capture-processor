@@ -1,5 +1,7 @@
 package com.wheezy.apps.vidcapproc.utils.file.properties;
 
+import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorSide;
+import com.wheezy.apps.vidcapproc.utils.CaptureNameFormat;
 import com.wheezy.utils.file.properties.PropertiesUtility;
 
 public class VideoCaptureProcessorProperties extends PropertiesUtility
@@ -22,6 +24,24 @@ public class VideoCaptureProcessorProperties extends PropertiesUtility
   {
     String value = getProperty(VideoCaptureProcessorProperty.ALWAYS_ON_TOP_PROPERTY);
     return value == null || Boolean.parseBoolean(value);
+  }
+
+  /** How capture files are named, for reading their start time. Detected automatically until chosen. */
+  public CaptureNameFormat getCaptureNameFormat()
+  {
+    return CaptureNameFormat.fromSetting(getProperty(VideoCaptureProcessorProperty.CAPTURE_NAME_FORMAT_PROPERTY));
+  }
+
+  /** Whether each game gets its own folder inside Keepers and Clips. Off until chosen. */
+  public boolean isGameFolders()
+  {
+    return Boolean.parseBoolean(getProperty(VideoCaptureProcessorProperty.GAME_FOLDERS_PROPERTY));
+  }
+
+  /** Which side of the window the game selector opens on. The right until chosen. */
+  public GameSelectorSide getGameSelectorSide()
+  {
+    return GameSelectorSide.fromSetting(getProperty(VideoCaptureProcessorProperty.GAME_SELECTOR_SIDE_PROPERTY));
   }
 
   public VideoCaptureProcessorProperties()

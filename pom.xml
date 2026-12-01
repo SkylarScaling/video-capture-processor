@@ -15,6 +15,8 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<maven.compiler.release>25</maven.compiler.release>
 		<javafx.version>27.0.1</javafx.version>
+		<!-- Which JavaFX native jars to copy; the profiles below change it on Linux -->
+		<javafx.platform>win</javafx.platform>
 	</properties>
 
 	<dependencies>
@@ -46,6 +48,32 @@
 			<scope>runtime</scope>
 		</dependency>
 	</dependencies>
+	<profiles>
+		<profile>
+			<id>linux-x64</id>
+			<activation>
+				<os>
+					<name>linux</name>
+					<arch>amd64</arch>
+				</os>
+			</activation>
+			<properties>
+				<javafx.platform>linux</javafx.platform>
+			</properties>
+		</profile>
+		<profile>
+			<id>linux-arm64</id>
+			<activation>
+				<os>
+					<name>linux</name>
+					<arch>aarch64</arch>
+				</os>
+			</activation>
+			<properties>
+				<javafx.platform>linux-aarch64</javafx.platform>
+			</properties>
+		</profile>
+	</profiles>
 	<build>
 		<plugins>
 			<plugin>
@@ -117,7 +145,7 @@
 						<configuration>
 							<outputDirectory>${project.build.directory}/modules</outputDirectory>
 							<includeGroupIds>org.openjfx</includeGroupIds>
-							<classifier>win</classifier>
+							<classifier>${javafx.platform}</classifier>
 						</configuration>
 					</execution>
 				</executions>

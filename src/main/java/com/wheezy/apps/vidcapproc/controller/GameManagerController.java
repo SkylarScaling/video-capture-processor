@@ -10,8 +10,6 @@ import java.util.logging.Logger;
 
 import com.wheezy.apps.vidcapproc.data.Game;
 import com.wheezy.apps.vidcapproc.data.GameCatalog;
-import com.wheezy.apps.vidcapproc.ui.VideoCaptureProcessorResources;
-import com.wheezy.apps.vidcapproc.ui.components.VideoCaptureProcessorStage;
 import com.wheezy.apps.vidcapproc.ui.elements.GamePanel;
 import com.wheezy.components.FXMLController;
 import com.wheezy.utils.ui.AlertDialog;
@@ -81,16 +79,18 @@ public class GameManagerController extends FXMLController
       }
     }
 
+    // The rows show the catalog newest first, so up on screen is down in the catalog
+
     @Override
     public void moveUp(Game game)
     {
-      attempt(() -> catalog.moveUp(game));
+      attempt(() -> catalog.moveDown(game));
     }
 
     @Override
     public void moveDown(Game game)
     {
-      attempt(() -> catalog.moveDown(game));
+      attempt(() -> catalog.moveUp(game));
     }
   };
 
@@ -128,7 +128,7 @@ public class GameManagerController extends FXMLController
   {
     double scrollPosition = gameScrollPane.getVvalue();
 
-    List<Game> games = catalog.getGames();
+    List<Game> games = catalog.newestFirst();
     gameListBox.getChildren().clear();
     for (int i = 0; i < games.size(); i++)
     {
@@ -144,16 +144,7 @@ public class GameManagerController extends FXMLController
 
   private void openEditor(Game game)
   {
-    VideoCaptureProcessorStage stage = new VideoCaptureProcessorStage(
-        VideoCaptureProcessorResources.GAME_EDITOR_FXML, game == null ? "Add Game" : "Edit Game", true);
-    if (getStage() != null)
-    {
-      stage.initOwner(getStage());
-    }
-    GameEditorController editor = (GameEditorController) stage.getController();
-    editor.useCatalog(catalog);
-    editor.setGame(game);
-    stage.showAndWait();
+    GameEditorController.open(getStage(), catalog, game);
   }
 
   private void attempt(CatalogChange change)

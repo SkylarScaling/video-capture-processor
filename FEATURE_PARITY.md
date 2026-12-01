@@ -41,9 +41,9 @@ Tracks what the original Swing app ([`VideoCaptureProcessor`](https://github.com
     - **Safety checks (new):** it refuses to clean a drive root, a missing folder or an unset folder, and says so when the folder is already empty. Subdirectories are never touched, and only `.clips` files are removed from the marks folder.
     - While it runs, Keepers, Clips, Mark Clip and Cleanup are disabled. Moves disable Cleanup so the two cannot overlap.
     - The old test panel (`ButtonPanel.fxml`) was removed.
-- [ ] **A8. Status text and progress bar** for long actions ("Moving File...", "Move Complete", "Move Failed", "Cleaning Up Files...").
+- [x] **A8. Status text and progress bar** for long actions ("Moving File...", "Move Complete", "Move Failed", "Cleaning Up Files...").
   - Swing: status bar with a label and an indeterminate progress bar.
-  - Port notes: the status line shows the move messages, but there is no progress bar. `FileMoveTask` already reports progress, so a determinate bar is straightforward.
+  - Port notes: done. A thin progress bar along the bottom of the window shows while a move or cleanup runs. It is determinate for a move (one step per file, counting the `.clips` mark file) and indeterminate until the first file finishes and during a cleanup, because a single large file gives no finer progress. The status line shows "Moving ...", "Move complete" / "Move failed", and "Cleaning up files...", "Cleanup complete" / "Cleanup failed".
 
 - [x] **A9. Button press feedback.** Buttons flash for 250 ms when used (`ButtonSwingWorker`), for example when a hotkey triggers them.
   - Port notes: done (`ButtonFlash`). The button darkens briefly on any use, click or hotkey, and a second press mid-flash restores the original look correctly.
@@ -59,18 +59,18 @@ Tracks what the original Swing app ([`VideoCaptureProcessor`](https://github.com
   - Port notes: done, with the same file format. **Decide:** still read from the working directory. Moving it to a per-user location (such as `%APPDATA%`) would remove the "launch from the same folder" requirement.
 - [x] **B3. Always On Top is applied** to the window, defaulting to on.
   - Swing: File menu check item, **Ctrl+A**. Defaults to true when unset.
-  - Port notes: done. Applied at startup and again when the Settings dialog closes, and on by default when never set, as in Swing. The Ctrl+A shortcut is not ported (see B8). Settings, the other dialogs and error alerts are now owned by the main window, so they cannot open hidden behind it.
+  - Port notes: done. Applied at startup and again when the Settings dialog closes, and on by default when never set, as in Swing. Ctrl+A is the shortcut of the File menu's Always On Top item (see B8). Settings, the other dialogs and error alerts are now owned by the main window, so they cannot open hidden behind it.
 - [x] **B4. Remember the window position.** Saved on close (`FrameLocationX/Y`), restored on launch.
   - Port notes: done (`WindowSettings`). A saved position that is no longer on any screen, for example after unplugging a monitor, is ignored so the window cannot open out of sight. Values are JavaFX coordinates, so positions saved by the Swing app are not carried over.
 - [x] **B5. Remember the last folder browsed** in file choosers (`FileChooserLoc`).
   - Port notes: done. The chooser opens at the folder already in the field, otherwise where the last choice was made. After each choice the parent folder is saved, because the capture, keepers and clips folders are usually siblings.
-- [ ] **B6. Close confirmation while a move is running**, with "Close Anyway" / "Cancel".
-  - Port notes: **Decide:** the port's move thread is not a daemon thread, so a move finishes even if the window closes. A warning may still be wanted.
-- [ ] **B7. Log file** (`logs/CapProc.log`).
+- [x] **B6. Close confirmation while a move is running**, with "Close Anyway" / "Cancel".
+  - Port notes: done, with a changed meaning. Closing the window does not stop a move or cleanup (its thread is not a daemon, so it finishes in the background), but the result dialogs would never appear, so closing while one runs asks "Close Anyway" / "Cancel" and says the work will finish in the background.
+- [x] **B7. Log file** (`logs/CapProc.log`).
   - Swing: `java.util.logging` `FileHandler`.
-  - Port notes: the port logs to the console only.
-- [ ] **B8. Menu bar** with File (Always On Top, Set Folders...) and Games (Show Game Selector, Manage Games...) menus, with Ctrl shortcuts (A, S, G).
-  - Port notes: **Decide:** the port uses buttons instead (gear for Settings, the game button for the selector). Decide whether to add the menu bar or keep the compact layout, and if the shortcuts are still wanted.
+  - Port notes: done (`AppLogging`). Everything the app logs goes to `logs/CapProc.log` in the working directory as well as the console, with stack traces, and uncaught exceptions on any thread are logged too. The folder is created if needed. Changes from Swing: one handler on the root logger instead of one per class, a readable text format instead of XML, and a log over 1 MB is set aside as `CapProc.log.1` at startup (Swing appended forever). If the log cannot be created the app still starts.
+- [x] **B8. Menu bar** with File (Always On Top, Set Folders...) and Games (Show Game Selector, Manage Games...) menus, with Ctrl shortcuts (A, S, G).
+  - Port notes: done, decided to add it (the gear and game buttons stay as well). Same items, Alt mnemonics and shortcuts as Swing: **Ctrl+A** Always On Top, **Ctrl+S** Show Game Selector, **Ctrl+G** Manage Games. Always On Top applies at once and is saved; it and Show Game Selector are check items that stay in step with the Settings dialog and the selector panel. While a text box has focus, Ctrl+A selects its text instead, as in Swing. The window is one menu bar taller.
 
 ## C. Game selector
 
@@ -84,12 +84,13 @@ Tracks what the original Swing app ([`VideoCaptureProcessor`](https://github.com
     - `Game.hashCode` now agrees with `equals` (both ignore case); before, they disagreed.
 - [x] **C2. Game selector** shows icon buttons for displayed games, plus a clear-game ("None") button, with the selected game highlighted.
   - Swing: grid of 5 icons per row, tooltip shows the title, selected game gets a red 4 px border, and the name shows in a label.
-  - Port notes: done (`GameSelectorPanel`, `GameSelection`), **decided: a collapsible panel on the right side of the main window**. A narrow handle (with an arrow) is always visible; clicking it, or the game button, opens the panel and the window widens; clicking again collapses it and the window narrows back (a window near the right screen edge is moved left so it is not cut off). The grid is four icons per row (Swing: five, with a window that grew taller), scrolls when there are more games, and shows only displayed games. The first icon, with a "?", means no game. The selected icon gets the red border and its title shows above the grid. The panel does not close when you pick a game; click the handle to close it. **Manage Games...** is at the bottom of the panel. The old separate Game Selector dialog was removed.
+  - Port notes: done (`GameSelectorPanel`, `GameSelection`), **decided: a collapsible panel on the right side of the main window**. A narrow handle (with an arrow) is always visible; clicking it, or the game button, opens the panel and the window widens; clicking again collapses it and the window narrows back (a window near the right screen edge is moved left so it is not cut off). The grid is four icons per row (Swing: five, with a window that grew taller), scrolls when there are more games, and shows only displayed games. The first icon, with a "?", means no game. The selected icon gets the red border and its title shows above the grid. The panel does not close when you pick a game; click the handle to close it. **Manage Games...** is at the bottom of the panel. The old separate Game Selector dialog was removed. **Later:** **Games > Selector Position** moves the panel to the left, the right (default) or the bottom (`GameSelectorSide`), remembered as `GameSelectorSide`. Below the controls it shows about three rows of games and the window is as wide as four icons. The main controls stay at the same place on screen when the panel opens, closes or moves, unless that would put the window off screen.
 - [x] **C3. Selected game is remembered** between runs (`SelectedGame`).
   - Port notes: done. It follows the game if you rename it in the manager, and clears if you delete it. Hiding the selected game keeps it selected (its name still shows, without an icon).
 - [x] **C4. Show or hide the selector**, remembered between runs (`GameSelectorShow`), with the window resizing to fit.
   - Port notes: done. It starts collapsed the first time. Unlike Swing, the window grows sideways, not taller.
-- [ ] **C5. Right-click menu** on a game button with "Edit...".
+- [x] **C5. Right-click menu** on a game button with "Edit...".
+- Port notes: done. Right-clicking a game icon in the selector offers "Edit...", which opens the same editor as the game manager (`GameEditorController.open`). The icon for no game has no menu. Editing does not select the game.
 
 ## D. Game manager
 
@@ -99,7 +100,7 @@ Tracks what the original Swing app ([`VideoCaptureProcessor`](https://github.com
 - [x] **D2. Add, edit and delete games.**
   - Port notes: done. **Delete now asks for confirmation** (Swing deleted at once); the icon file is not deleted. If a change cannot be saved, it is undone and the user is told.
 - [x] **D3. Reorder games** with up and down.
-  - Port notes: done, with the arrows disabled at the ends. Send-to-top, send-to-bottom and drag and drop (from the Swing TODO list) are not done.
+  - Port notes: done, with the arrows disabled at the ends. Send-to-top, send-to-bottom and drag and drop (from the Swing TODO list) are not done. **Changed from Swing:** the manager and the game selector show the games newest first (`GameCatalog.newestFirst`), so a new game appears at the top. `SavedGames.xml` keeps its order, oldest first, and the arrows move a row the way it looks. Sorting is F1.
 - [x] **D4. Click a game to toggle whether it is displayed** in the selector.
   - Port notes: done. Clicking the Edit, Delete or arrow buttons does not toggle.
 - [x] **D5. Game editor** with title, filename label, and an icon chosen with a file browser and preview.
@@ -117,16 +118,36 @@ Tracks what the original Swing app ([`VideoCaptureProcessor`](https://github.com
 
 These were never built in Swing. They are recorded here so they can be taken up, or dropped, deliberately.
 
-- [ ] **E1.** Check that a capture file is not still open (held by the recorder) before moving it.
-- [ ] **E2.** Choose the capture filename format from a menu (today only `yyyy-MM-dd HH-mm-ss` works; Swing's code also mentions `yyyy_M_d_H_m_s`, Live Gamer Portable `yyyyMMddHHmmss`, and OBS).
-- [ ] **E3.** Put keepers and clips into per-game folders.
-- [ ] **E4.** Faster file movement (native copy).
+- [x] **E1.** Check that a capture file is not still open (held by the recorder) before moving it.
+  - Port notes: done (`FileInUse`, used by `FileMoveTask.moveCapture`). Before anything is moved, each capture file is renamed to a temporary name and straight back, which is exactly what a move needs and fails on Windows while the recorder has the file open. If any is open nothing is moved, no folder is created, and the dialog says the file is still open and asks whether it is still recording. Cleanup's **Save Clips First** gets the same check, so a clip still being recorded stops the cleanup before anything is deleted. Other operating systems allow renaming open files, so there the check finds nothing.
+- [x] **E2.** Choose the capture filename format from a menu (today only `yyyy-MM-dd HH-mm-ss` works; Swing's code also mentions `yyyy_M_d_H_m_s`, Live Gamer Portable `yyyyMMddHHmmss`, and OBS).
+  - Port notes: done (`CaptureNameFormat`). Settings has a **Capture file names** list: *Detect automatically* (the default, which tries every format below), *OBS* (`yyyy-MM-dd HH-mm-ss`), *Underscores* (`yyyy_M_d_H_m_s`) and *Live Gamer Portable* (`yyyyMMddHHmmss`). Only Mark Clip reads names this way. If a name does not fit, the error says which format was expected. Adding a format is one line in the enum.
+- [x] **E3.** Put keepers and clips into per-game folders.
+  - Port notes: done (`GameFolders`), as an option that is **off by default**: Settings has *Keep each game's keepers and clips in its own folder*. When on and a game is selected, Keepers and Clips save to `<folder>/<game title>/` (unsafe characters become underscores, as for labels), and Cleanup's Save Clips First does the same. With no game selected they save straight into the folder. The game folder is created by the move and removed again if the move fails.
+- [x] **E4.** Faster file movement (native copy).
+  - Port notes: **decided: nothing to change.** On one drive a move is a rename, which is instant. Between drives it falls back to `Files.move`, which on Windows hands the copy to the operating system, so there is no slower Java copy loop to replace. I did not time a large cross-drive move. A progress bar for a long cross-drive copy would be a separate feature.
 - [ ] **E5.** Write timestamp tags into the MP4 metadata, like GoPro.
+  - Port notes: **not done, by decision.** It means rewriting the user's recordings, which this app deliberately never does, and a mistake would corrupt a video. What it would be for (a start time in the file) is already in the file name, and Mark Clip uses that. Worth revisiting only with a clear need and a safe MP4 library.
 - [x] **E6.** Show the selected game's icon when the game selector is collapsed. Done: the game button on the main window always shows the selected game's icon.
 - [ ] **E7.** "Game mode" support for game labels.
+  - Port notes: **not done: undefined.** Swing's list has only this one line and its code has nothing behind it. It needs a definition from you first, for example separate labels per mode (ranked, casual) chosen from the game's right-click menu.
 - [ ] **E8.** A clip manager, with other video formats and a built-in video player for review.
+  - Port notes: **not done: a project of its own.** JavaFX's media player handles few formats (not the MKV or MOV files recorders often make), so a review player would need a separate library, and the clip manager needs a design for what it lists and edits. Best started as its own task.
 - [ ] **E9.** Built-in image search to help find game icons.
-- [ ] **E10.** System tray icon.
+  - Port notes: **not done, by decision.** It needs an image search service, which means an API key or scraping a web page that can change or break, and sending game names to a third party. The game editor's file chooser already takes any PNG, JPG, GIF or BMP.
+- [x] **E10.** System tray icon.
+  - Port notes: done (`MainWindowTray`). The icon shows in the notification area with the app's icon. Clicking it restores the window if it is minimized and brings it to the front. Its right-click menu has **Keepers**, **Clips**, **Mark Clip** and **Exit** (Exit asks the same "Close Anyway" question as the close button when work is running). Closing the window still ends the app and removes the icon. **Decision:** no minimize-to-tray, since hiding the window would need the app to stay alive with no window. Not tried on screen: only the menu and the restore were tested.
+
+## F. Ideas for the port
+
+Wanted features that come from neither the Swing app nor its TODO list.
+
+- [ ] **F1.** Sort the games in the game manager and the game selector.
+  - Notes: today both show the games newest first (the reverse of the order in `SavedGames.xml`), and the manager's arrows reorder them by hand. To decide: which sort orders (for example title, date added, custom), whether the choice is remembered, whether both screens share it, and what the arrows do while a sort is active. The file does not record when a game was added, so "date added" means file order, which the arrows change.
+- [ ] **F2.** A clip editor for going back and adding labels to clips after they are marked.
+  - Notes: today a label can only be typed before pressing Mark Clip, and changing it later means editing the `.clips` text file by hand (one mark per line, the time and an optional label, as in `12:34 (nice shot)`). To decide: where the editor opens from; which files it lists (marks wait in the working directory's `clips/` folder, then move with their capture to the Keepers or Clips folder, possibly a game's folder); whether it can also edit or delete labels and marks, or only add labels; and whether it is a step towards the clip manager in E8, which adds video playback.
+- [ ] **F3.** A dark theme, either chosen by the user or following the system setting.
+  - Notes: probably a choice of Light, Dark and System, remembered between runs. JavaFX reports the system's setting and its changes (`Platform.getPreferences().getColorScheme()`). The work: move the colors set in the FXML files and Java code (white backgrounds, the selector handle and game rows, the black gear icon) into stylesheets, give every screen and dialog both sets of colors, and check that the action button colors read well on a dark background. The tray menu follows the system on its own terms.
 
 ---
 
@@ -139,3 +160,4 @@ Not parity items, but worth knowing about when comparing the two apps.
 - Missing or unset folders show an explanatory dialog instead of failing.
 - Clip marks must come from a parseable filename, and errors say what is wrong and write nothing.
 - The Settings dialog is opened from a gear button, and Cleanup and Settings are icon buttons with tooltips.
+- A move creates a missing destination folder, refuses to overwrite an existing file (nothing is moved), and puts files back if it fails part way; if one cannot be put back, the error names where it is. Swing did none of these.

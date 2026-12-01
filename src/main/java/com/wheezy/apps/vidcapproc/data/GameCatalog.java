@@ -179,6 +179,15 @@ public class GameCatalog
   }
 
   /**
+   * The games in the order the screens show them: the most recently added first. It
+   * is a view of the list, which keeps the oldest first, as the file does.
+   */
+  public List<Game> newestFirst()
+  {
+    return getGames().reversed();
+  }
+
+  /**
    * Adds a game at the end of the list.
    *
    * @throws IllegalArgumentException if the title is blank or already used
