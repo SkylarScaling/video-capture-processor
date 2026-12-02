@@ -13,7 +13,8 @@ public enum VideoCaptureProcessorProperty
   FRAME_LOCATION_Y_PROPERTY("FrameLocationY"),
   CAPTURE_NAME_FORMAT_PROPERTY("CaptureNameFormat"),
   GAME_FOLDERS_PROPERTY("GameFolders"),
-  GAME_SELECTOR_SIDE_PROPERTY("GameSelectorSide");
+  GAME_SELECTOR_SIDE_PROPERTY("GameSelectorSide"),
+  STEAM_GRID_DB_KEY_PROPERTY("SteamGridDbKey");
 
   private String name;
 

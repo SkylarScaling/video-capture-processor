@@ -19,6 +19,7 @@ import com.wheezy.utils.ui.AlertDialog;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 
 public class VideoCaptureProcessorSettingsController extends FXMLController
@@ -45,6 +46,8 @@ public class VideoCaptureProcessorSettingsController extends FXMLController
   private ComboBox<CaptureNameFormat> captureNameFormatComboBox;
   @FXML
   private CheckBox gameFoldersCheckBox;
+  @FXML
+  private PasswordField steamGridDbKeyField;
 
   @Override
   public void initialize(URL location, ResourceBundle resources)
@@ -58,6 +61,7 @@ public class VideoCaptureProcessorSettingsController extends FXMLController
     captureNameFormatComboBox.getItems().setAll(CaptureNameFormat.values());
     captureNameFormatComboBox.setValue(propertiesInstance.getCaptureNameFormat());
     gameFoldersCheckBox.setSelected(propertiesInstance.isGameFolders());
+    steamGridDbKeyField.setText(propertiesInstance.getSteamGridDbKey());
   }
 
   @FXML
@@ -166,6 +170,9 @@ public class VideoCaptureProcessorSettingsController extends FXMLController
 
     propertiesInstance.setProperty(VideoCaptureProcessorProperty.GAME_FOLDERS_PROPERTY,
         Boolean.toString(gameFoldersCheckBox.isSelected()));
+
+    propertiesInstance.setProperty(VideoCaptureProcessorProperty.STEAM_GRID_DB_KEY_PROPERTY,
+        textOf(steamGridDbKeyField).strip());
 
     try
     {
