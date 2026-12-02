@@ -23,7 +23,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox style="-fx-background-color: white;" xmlns="http://javafx.com/javafx/16" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.wheezy.apps.vidcapproc.controller.VideoCaptureProcessorController">
+<VBox styleClass="app-surface" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/16" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.wheezy.apps.vidcapproc.controller.VideoCaptureProcessorController">
 	<children>
 <MenuBar fx:id="menuBar">
 	<menus>
@@ -35,6 +35,17 @@
 					</accelerator>
 				</CheckMenuItem>
 				<MenuItem fx:id="setFoldersMenuItem" mnemonicParsing="true" onAction="#openSettingsDialog" text="_Set Folders..." />
+				<Menu mnemonicParsing="true" text="_Theme">
+					<items>
+						<RadioMenuItem fx:id="themeSystemMenuItem" mnemonicParsing="true" onAction="#chooseTheme" text="_Follow the System">
+							<toggleGroup>
+								<ToggleGroup fx:id="themeGroup" />
+							</toggleGroup>
+						</RadioMenuItem>
+						<RadioMenuItem fx:id="themeLightMenuItem" mnemonicParsing="true" onAction="#chooseTheme" text="_Light" toggleGroup="$themeGroup" />
+						<RadioMenuItem fx:id="themeDarkMenuItem" mnemonicParsing="true" onAction="#chooseTheme" text="_Dark" toggleGroup="$themeGroup" />
+					</items>
+				</Menu>
 			</items>
 		</Menu>
 		<Menu mnemonicParsing="true" text="_Games">
@@ -64,9 +75,9 @@
 		</Menu>
 	</menus>
 </MenuBar>
-<BorderPane fx:id="mainBody" stylesheets="@main-window.css" style="-fx-background-color: white;">
+<BorderPane fx:id="mainBody" stylesheets="@main-window.css" styleClass="app-surface">
 <center>
-<AnchorPane fx:id="mainControls" maxWidth="277.0" minWidth="277.0" prefHeight="320.0" prefWidth="277.0" style="-fx-background-color: white;">
+<AnchorPane fx:id="mainControls" maxWidth="277.0" minWidth="277.0" prefHeight="320.0" prefWidth="277.0" styleClass="app-surface">
 	<children>
 		<VBox alignment="CENTER" layoutX="125.0" AnchorPane.leftAnchor="125.0" AnchorPane.rightAnchor="15.0" AnchorPane.topAnchor="0.0">
 			<children>
@@ -126,7 +137,7 @@
 				<Insets />
 			</padding>
 			<graphic>
-				<SVGPath fill="#444444" content="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+				<SVGPath content="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
 			</graphic>
 			<tooltip>
 				<Tooltip text="Settings" />

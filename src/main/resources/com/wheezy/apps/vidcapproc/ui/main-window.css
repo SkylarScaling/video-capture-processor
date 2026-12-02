@@ -32,7 +32,7 @@
 
 /* Only for keyboard focus, so a click leaves no ring behind */
 .action-button:focus-visible {
-  -fx-background-color: #1f2937, derive(-action-color, -32%), -action-color;
+  -fx-background-color: -app-focus-ring, derive(-action-color, -32%), -action-color;
   -fx-background-insets: -2, 0, 0 0 3 0;
   -fx-background-radius: 12, 10, 10;
 }
@@ -44,35 +44,38 @@
   -fx-cursor: hand;
 }
 
-.icon-button:hover { -fx-background-color: #eef0f3; }
-.icon-button:armed { -fx-background-color: #e0e3e8; }
-.icon-button:focus-visible { -fx-background-color: #9aa8f8, #eef0f3; -fx-background-insets: 0, 2; }
+.icon-button:hover { -fx-background-color: -app-hover; }
+.icon-button:armed { -fx-background-color: -app-armed; }
+.icon-button:focus-visible { -fx-background-color: -app-focus-soft, -app-hover; -fx-background-insets: 0, 2; }
 
-#cleanupButton:hover { -fx-background-color: #fde8e8; }
-#cleanupButton:armed { -fx-background-color: #f9d0d0; }
+#cleanupButton:hover { -fx-background-color: -app-danger-hover; }
+#cleanupButton:armed { -fx-background-color: -app-danger-armed; }
 
 .text-field {
-  -fx-background-color: #d5d9e0, #ffffff;
+  -fx-background-color: -app-field-border, -app-field;
   -fx-background-insets: 0, 1;
   -fx-background-radius: 8, 7;
   -fx-padding: 6 9 6 9;
-  -fx-prompt-text-fill: #8a919e;
+  -fx-prompt-text-fill: -app-prompt;
 }
 
-.text-field:hover { -fx-background-color: #b4bac5, #ffffff; }
+.text-field:hover { -fx-background-color: -app-field-border-hover, -app-field; }
 
 .text-field:focused {
-  -fx-background-color: #4c6ef5, #ffffff;
+  -fx-background-color: -app-focus, -app-field;
   -fx-background-insets: 0, 2;
   -fx-background-radius: 8, 6;
   /* Keep the prompt in place until something is typed */
-  -fx-prompt-text-fill: #8a919e;
+  -fx-prompt-text-fill: -app-prompt;
 }
 
 /* Red, since it deletes files */
-#cleanupButton SVGPath { -fx-fill: #d32f2f; }
-#cleanupButton:hover SVGPath { -fx-fill: #b71c1c; }
+#cleanupButton SVGPath { -fx-fill: -app-trash; }
+#cleanupButton:hover SVGPath { -fx-fill: -app-trash-hover; }
 
 /* The selected game: only its icon, without a grey button around it */
 #gameButton { -fx-background-color: transparent; -fx-background-radius: 10; -fx-cursor: hand; }
-#gameButton:hover { -fx-background-color: #eef0f3; }
+#gameButton:hover { -fx-background-color: -app-hover; }
+
+/* The gear */
+#settingsButton SVGPath { -fx-fill: -app-icon; }

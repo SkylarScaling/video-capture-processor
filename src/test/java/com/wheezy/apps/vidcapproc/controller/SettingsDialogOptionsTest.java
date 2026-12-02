@@ -126,6 +126,28 @@ public class SettingsDialogOptionsTest
   }
 
   @Test
+  @SuppressWarnings("unchecked")
+  public void showsAndSavesTheTheme() throws Exception
+  {
+    AppData data = FxTestSupport.useTemporaryAppData(temp.getRoot());
+    assertEquals(com.wheezy.apps.vidcapproc.ui.Theme.SYSTEM, data.properties().getTheme());
+    data.properties().setProperty("Theme", "DARK");
+
+    FXMLLoader loader = loadDialog();
+    ComboBox<com.wheezy.apps.vidcapproc.ui.Theme> box = (ComboBox<com.wheezy.apps.vidcapproc.ui.Theme>) ((Parent) loader
+        .getRoot()).lookup("#themeComboBox");
+    assertEquals(com.wheezy.apps.vidcapproc.ui.Theme.DARK, box.getValue());
+
+    onFxThread(() ->
+    {
+      box.setValue(com.wheezy.apps.vidcapproc.ui.Theme.LIGHT);
+      ((VideoCaptureProcessorSettingsController) loader.getController()).applyToProperties();
+    });
+
+    assertEquals(com.wheezy.apps.vidcapproc.ui.Theme.LIGHT, data.properties().getTheme());
+  }
+
+  @Test
   public void savesTheChoices() throws Exception
   {
     AppData data = FxTestSupport.useTemporaryAppData(temp.getRoot());

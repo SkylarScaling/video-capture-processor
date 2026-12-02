@@ -13,8 +13,8 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 
-<AnchorPane prefHeight="270.0" prefWidth="580.0" style="-fx-background-color: white;"
-	xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
+<AnchorPane prefHeight="270.0" prefWidth="580.0" styleClass="app-surface"
+	stylesheets="@theme.css" xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.wheezy.apps.vidcapproc.controller.GameEditorController">
 	<children>
 		<GridPane hgap="12.0" vgap="10.0" AnchorPane.leftAnchor="20.0" AnchorPane.rightAnchor="20.0"
@@ -32,14 +32,14 @@
 				<TextField fx:id="filenameLabelField" promptText="For example: BF3 (optional)"
 					GridPane.columnIndex="1" GridPane.rowIndex="1" />
 
-				<Label fx:id="filenameExampleLabel" style="-fx-text-fill: #555555; -fx-font-size: 11;"
+				<Label fx:id="filenameExampleLabel" styleClass="label, muted-text, small-text"
 					GridPane.columnIndex="1" GridPane.rowIndex="2" />
 
 				<Label text="Game Icon:" GridPane.rowIndex="3" GridPane.valignment="TOP" />
 				<HBox alignment="CENTER_LEFT" spacing="14.0" GridPane.columnIndex="1" GridPane.rowIndex="3">
 					<children>
 						<StackPane minHeight="70.0" minWidth="70.0" prefHeight="70.0" prefWidth="70.0"
-							style="-fx-border-color: #d0d0d0; -fx-border-radius: 3;">
+							styleClass="icon-frame">
 							<children>
 								<ImageView fx:id="iconImageView" fitHeight="64.0" fitWidth="64.0" pickOnBounds="true"
 									preserveRatio="true" />
@@ -59,7 +59,7 @@
 					</children>
 				</HBox>
 
-				<Label fx:id="errorLabel" style="-fx-text-fill: #c62828;" wrapText="true"
+				<Label fx:id="errorLabel" styleClass="label, error-text" wrapText="true"
 					GridPane.columnIndex="1" GridPane.rowIndex="4" />
 			</children>
 		</GridPane>

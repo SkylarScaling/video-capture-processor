@@ -11,8 +11,8 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<AnchorPane prefHeight="440.0" prefWidth="520.0" style="-fx-background-color: white;"
-	xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
+<AnchorPane prefHeight="440.0" prefWidth="520.0" styleClass="app-surface"
+	stylesheets="@theme.css" xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.wheezy.apps.vidcapproc.controller.IconSearchController">
 	<children>
 		<VBox spacing="10.0" AnchorPane.bottomAnchor="60.0" AnchorPane.leftAnchor="20.0"
@@ -32,7 +32,7 @@
 						<ComboBox fx:id="matchBox" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
 					</children>
 				</HBox>
-				<Label fx:id="statusLabel" style="-fx-text-fill: #555555;" wrapText="true" />
+				<Label fx:id="statusLabel" styleClass="label, muted-text" wrapText="true" />
 				<ScrollPane fx:id="iconsScroll" fitToWidth="true" hbarPolicy="NEVER" prefHeight="280.0"
 					style="-fx-background-color: transparent;" VBox.vgrow="ALWAYS">
 					<content>

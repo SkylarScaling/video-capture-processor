@@ -3,6 +3,7 @@ package com.wheezy.apps.vidcapproc;
 import com.wheezy.apps.vidcapproc.controller.VideoCaptureProcessorController;
 import com.wheezy.apps.vidcapproc.ui.VideoCaptureProcessorResources;
 import com.wheezy.apps.vidcapproc.ui.MainWindowTray;
+import com.wheezy.apps.vidcapproc.ui.Themes;
 import com.wheezy.apps.vidcapproc.ui.WindowSettings;
 import com.wheezy.apps.vidcapproc.ui.components.VideoCaptureProcessorStage;
 import com.wheezy.apps.vidcapproc.utils.AppLogging;
@@ -26,6 +27,8 @@ public class VideoCaptureProcessor extends Application
 
     try
     {
+      Themes.install(); // before any window opens, so each one is themed as it appears
+
       // Creating the stage loads the FXML, and the controller loads the properties file
       primaryStage = new VideoCaptureProcessorStage(VideoCaptureProcessorResources.VIDEO_CAPTURE_PROCESSOR_FXML,
           "Wheezy's VCP", false);

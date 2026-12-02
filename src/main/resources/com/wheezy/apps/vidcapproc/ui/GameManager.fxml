@@ -7,15 +7,15 @@
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.VBox?>
 
-<AnchorPane prefHeight="560.0" prefWidth="640.0" style="-fx-background-color: white;"
-	xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
+<AnchorPane prefHeight="560.0" prefWidth="640.0" styleClass="app-surface"
+	stylesheets="@theme.css" xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
 	fx:controller="com.wheezy.apps.vidcapproc.controller.GameManagerController">
 	<children>
 		<Button fx:id="addGameButton" onAction="#addGame" text="Add Game..."
 			AnchorPane.leftAnchor="14.0" AnchorPane.topAnchor="14.0" />
-		<Label fx:id="summaryLabel" style="-fx-text-fill: #555555;"
+		<Label fx:id="summaryLabel" styleClass="label, muted-text"
 			AnchorPane.rightAnchor="14.0" AnchorPane.topAnchor="18.0" />
-		<Label style="-fx-text-fill: #555555; -fx-font-size: 11;"
+		<Label styleClass="label, muted-text, small-text"
 			text="Click a game to show or hide it in the game selector."
 			AnchorPane.leftAnchor="14.0" AnchorPane.topAnchor="46.0" />
 		<ScrollPane fx:id="gameScrollPane" fitToWidth="true" hbarPolicy="NEVER"

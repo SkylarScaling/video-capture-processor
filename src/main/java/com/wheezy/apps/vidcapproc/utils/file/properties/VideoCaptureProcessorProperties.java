@@ -1,5 +1,6 @@
 package com.wheezy.apps.vidcapproc.utils.file.properties;
 
+import com.wheezy.apps.vidcapproc.ui.Theme;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorSide;
 import com.wheezy.apps.vidcapproc.utils.CaptureNameFormat;
 import com.wheezy.utils.file.properties.PropertiesUtility;
@@ -49,6 +50,12 @@ public class VideoCaptureProcessorProperties extends PropertiesUtility
   {
     String key = getProperty(VideoCaptureProcessorProperty.STEAM_GRID_DB_KEY_PROPERTY);
     return key == null ? "" : key.strip();
+  }
+
+  /** Light, dark, or the system's setting, which is what it follows until chosen. */
+  public Theme getTheme()
+  {
+    return Theme.fromSetting(getProperty(VideoCaptureProcessorProperty.THEME_PROPERTY));
   }
 
   public VideoCaptureProcessorProperties()
