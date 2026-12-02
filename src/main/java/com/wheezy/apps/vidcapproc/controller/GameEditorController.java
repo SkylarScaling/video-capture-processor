@@ -15,6 +15,8 @@ import com.wheezy.apps.vidcapproc.data.GameValidation;
 import com.wheezy.apps.vidcapproc.ui.GameIcons;
 import com.wheezy.apps.vidcapproc.ui.VideoCaptureProcessorResources;
 import com.wheezy.apps.vidcapproc.ui.components.VideoCaptureProcessorStage;
+import com.wheezy.apps.vidcapproc.utils.SteamGridDb;
+import com.wheezy.apps.vidcapproc.utils.WebLinks;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperties;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperty;
 import com.wheezy.components.FXMLController;
@@ -22,7 +24,9 @@ import com.wheezy.utils.ui.AlertDialog;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
@@ -141,6 +145,51 @@ public class GameEditorController extends FXMLController
       {
         logger.log(Level.WARNING, "Property Store Error", e);
       }
+    }
+  }
+
+  @FXML
+  void searchOnline(ActionEvent event)
+  {
+    String key = VideoCaptureProcessorProperties.getInstance().getSteamGridDbKey();
+    if (key.isEmpty())
+    {
+      explainTheKey();
+      return;
+    }
+    IconSearchController.open(owner(), gameTitleField.getText(), new SteamGridDb(key))
+        .ifPresent(icon -> useChosenImage(icon.toFile()));
+  }
+
+  private void explainTheKey()
+  {
+    ButtonType openSite = new ButtonType("Open SteamGridDB");
+    AlertDialog.displayChoiceDialog(owner(), AlertType.INFORMATION, "SteamGridDB API Key Needed",
+        "Searching for icons needs an API key.",
+        "Icons come from SteamGridDB, a free site for game art. Make a free account there, copy the API key "
+            + "from its preferences page, and paste it into Settings.\n\nThe game's title is sent to SteamGridDB "
+            + "when you search.",
+        openSite, ButtonType.CLOSE).filter(choice -> choice == openSite).ifPresent(choice -> openInBrowser(SteamGridDb.KEY_PAGE_URL));
+  }
+
+  @FXML
+  void findInBrowser(ActionEvent event)
+  {
+    String title = gameTitleField.getText();
+    if (title == null || title.isBlank())
+    {
+      gameTitleField.requestFocus(); // nothing to search for yet
+      return;
+    }
+    openInBrowser(WebLinks.squareImageSearch(title.strip()));
+  }
+
+  private void openInBrowser(String address)
+  {
+    if (!WebLinks.open(address))
+    {
+      AlertDialog.displayErrorDialog(owner(), "Cannot Open the Browser",
+          "This computer could not open a web browser from here.", "Open this address yourself:\n" + address);
     }
   }
 

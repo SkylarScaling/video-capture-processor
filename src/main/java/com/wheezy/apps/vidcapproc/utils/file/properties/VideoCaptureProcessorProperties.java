@@ -44,6 +44,13 @@ public class VideoCaptureProcessorProperties extends PropertiesUtility
     return GameSelectorSide.fromSetting(getProperty(VideoCaptureProcessorProperty.GAME_SELECTOR_SIDE_PROPERTY));
   }
 
+  /** The user's SteamGridDB API key for the game icon search, or an empty string if there is none. */
+  public String getSteamGridDbKey()
+  {
+    String key = getProperty(VideoCaptureProcessorProperty.STEAM_GRID_DB_KEY_PROPERTY);
+    return key == null ? "" : key.strip();
+  }
+
   public VideoCaptureProcessorProperties()
   {
     super(CONFIG_FILENAME);

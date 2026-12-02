@@ -105,6 +105,27 @@ public class SettingsDialogOptionsTest
   }
 
   @Test
+  public void showsAndSavesTheSteamGridDbKey() throws Exception
+  {
+    AppData data = FxTestSupport.useTemporaryAppData(temp.getRoot());
+    assertEquals("", data.properties().getSteamGridDbKey());
+    data.properties().setProperty("SteamGridDbKey", "abc123");
+
+    FXMLLoader loader = loadDialog();
+    javafx.scene.control.PasswordField field = (javafx.scene.control.PasswordField) ((Parent) loader.getRoot())
+        .lookup("#steamGridDbKeyField");
+    assertEquals("abc123", field.getText());
+
+    onFxThread(() ->
+    {
+      field.setText("  newkey  ");
+      ((VideoCaptureProcessorSettingsController) loader.getController()).applyToProperties();
+    });
+
+    assertEquals("newkey", data.properties().getSteamGridDbKey());
+  }
+
+  @Test
   public void savesTheChoices() throws Exception
   {
     AppData data = FxTestSupport.useTemporaryAppData(temp.getRoot());
