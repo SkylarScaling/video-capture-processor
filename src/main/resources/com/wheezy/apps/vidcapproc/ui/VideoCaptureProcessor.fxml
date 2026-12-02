@@ -35,6 +35,11 @@
 					</accelerator>
 				</CheckMenuItem>
 				<MenuItem fx:id="setFoldersMenuItem" mnemonicParsing="true" onAction="#openSettingsDialog" text="_Set Folders..." />
+				<MenuItem fx:id="editClipLabelsMenuItem" mnemonicParsing="true" onAction="#editClipLabels" text="Edit _Clip Labels...">
+					<accelerator>
+						<KeyCodeCombination alt="UP" code="E" control="DOWN" meta="UP" shift="UP" shortcut="UP" />
+					</accelerator>
+				</MenuItem>
 				<Menu mnemonicParsing="true" text="_Theme">
 					<items>
 						<RadioMenuItem fx:id="themeSystemMenuItem" mnemonicParsing="true" onAction="#chooseTheme" text="_Follow the System">

@@ -70,7 +70,8 @@ public class ThemesTest
     FxTestSupport.useTemporaryAppData(temp.getRoot());
     for (String fxml : List.of(VideoCaptureProcessorResources.VIDEO_CAPTURE_PROCESSOR_FXML,
         VideoCaptureProcessorResources.SETTINGS_DIALOG_FXML, VideoCaptureProcessorResources.GAME_MANAGER_FXML,
-        VideoCaptureProcessorResources.GAME_EDITOR_FXML, VideoCaptureProcessorResources.ICON_SEARCH_FXML))
+        VideoCaptureProcessorResources.GAME_EDITOR_FXML, VideoCaptureProcessorResources.ICON_SEARCH_FXML,
+        VideoCaptureProcessorResources.CLIP_EDITOR_FXML))
     {
       onFxThread(() ->
       {

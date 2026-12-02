@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="520.0" prefWidth="800.0" styleClass="app-surface"
+	stylesheets="@theme.css" xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1"
+	fx:controller="com.wheezy.apps.vidcapproc.controller.ClipEditorController">
+	<top>
+		<HBox alignment="CENTER_LEFT" minHeight="92.0" spacing="14.0">
+			<padding>
+				<Insets bottom="14.0" left="14.0" right="14.0" top="14.0" />
+			</padding>
+			<ImageView fx:id="gameIconView" fitHeight="64.0" fitWidth="64.0" preserveRatio="true" />
+			<VBox alignment="CENTER_LEFT" spacing="3.0" HBox.hgrow="ALWAYS">
+				<Label fx:id="gameNameLabel" styleClass="label, editor-title" />
+				<Label fx:id="captureNameLabel" styleClass="label, muted-text" />
+			</VBox>
+		</HBox>
+	</top>
+	<center>
+		<SplitPane fx:id="splitPane" dividerPositions="0.36">
+			<items>
+				<ListView fx:id="fileList" minWidth="180.0" />
+				<ScrollPane fx:id="markScrollPane" fitToWidth="true" hbarPolicy="NEVER" minWidth="260.0">
+					<content>
+						<VBox fx:id="markListBox" spacing="8.0">
+							<padding>
+								<Insets bottom="12.0" left="12.0" right="12.0" top="12.0" />
+							</padding>
+						</VBox>
+					</content>
+				</ScrollPane>
+			</items>
+		</SplitPane>
+	</center>
+	<bottom>
+		<HBox alignment="CENTER_LEFT" spacing="10.0">
+			<padding>
+				<Insets bottom="12.0" left="14.0" right="14.0" top="12.0" />
+			</padding>
+			<Button fx:id="refreshButton" onAction="#refresh" text="Refresh" />
+			<Label fx:id="statusLabel" maxWidth="Infinity" minWidth="0.0" HBox.hgrow="ALWAYS" />
+			<Button fx:id="saveButton" defaultButton="true" onAction="#save" text="Save" />
+			<Button fx:id="closeButton" cancelButton="true" onAction="#requestClose" text="Close" />
+		</HBox>
+	</bottom>
+</BorderPane>

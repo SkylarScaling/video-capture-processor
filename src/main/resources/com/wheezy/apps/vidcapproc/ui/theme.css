@@ -86,3 +86,10 @@
 
 /* Modena derives the prompt from the field's background, which leaves it unreadable when dark */
 .root.dark-theme .text-input { -fx-prompt-text-fill: -app-prompt; }
+
+/* The clip editor */
+.editor-title { -fx-font-size: 18; -fx-font-weight: bold; }
+.entry-name { -fx-font-weight: bold; }
+.mark-time { -fx-font-size: 14; }
+.list-cell:filled:selected .muted-text { -fx-text-fill: -fx-selection-bar-text; }
+.list-cell:filled:selected .entry-name { -fx-text-fill: -fx-selection-bar-text; }
