@@ -44,8 +44,6 @@ public class GamePanel extends HBox
     void moveDown(Game game);
   }
 
-  private static final String DISPLAYED_COLOR = "#2e7d32";
-  private static final String HIDDEN_COLOR = "#c62828";
   private static final double HIDDEN_OPACITY = 0.55;
 
   private final Game game;
@@ -65,8 +63,7 @@ public class GamePanel extends HBox
     setSpacing(12);
     setPadding(new Insets(6));
     setAlignment(Pos.CENTER_LEFT);
-    setStyle("-fx-background-color: white; -fx-border-color: #d0d0d0; -fx-border-radius: 3;"
-        + " -fx-background-radius: 3;");
+    getStyleClass().add("game-row");
     setCursor(Cursor.HAND);
     Tooltip.install(this, new Tooltip("Click to show or hide this game in the game selector"));
 
@@ -83,12 +80,11 @@ public class GamePanel extends HBox
     titleLabel.setTooltip(new Tooltip("Game title"));
 
     Label formatLabel = new Label(filenameFormat(game.getFilenameLabel()));
-    formatLabel.setStyle("-fx-text-fill: #555555;");
+    formatLabel.getStyleClass().add("muted-text");
     formatLabel.setTooltip(new Tooltip("Filename label format"));
 
     Label statusLabel = new Label(game.isDisplayed() ? "Displayed" : "Not displayed");
-    statusLabel.setStyle("-fx-text-fill: " + (game.isDisplayed() ? DISPLAYED_COLOR : HIDDEN_COLOR)
-        + "; -fx-font-size: 11;");
+    statusLabel.getStyleClass().addAll(game.isDisplayed() ? "good-text" : "error-text", "small-text");
 
     VBox text = new VBox(2, titleLabel, formatLabel, statusLabel);
     text.setAlignment(Pos.CENTER_LEFT);

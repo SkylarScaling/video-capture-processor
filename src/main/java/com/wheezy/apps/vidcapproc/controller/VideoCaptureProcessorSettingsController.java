@@ -10,6 +10,7 @@ import java.util.logging.Logger;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import com.wheezy.apps.vidcapproc.ui.Theme;
 import com.wheezy.apps.vidcapproc.utils.CaptureNameFormat;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperties;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperty;
@@ -48,6 +49,8 @@ public class VideoCaptureProcessorSettingsController extends FXMLController
   private CheckBox gameFoldersCheckBox;
   @FXML
   private PasswordField steamGridDbKeyField;
+  @FXML
+  private ComboBox<Theme> themeComboBox;
 
   @Override
   public void initialize(URL location, ResourceBundle resources)
@@ -62,6 +65,8 @@ public class VideoCaptureProcessorSettingsController extends FXMLController
     captureNameFormatComboBox.setValue(propertiesInstance.getCaptureNameFormat());
     gameFoldersCheckBox.setSelected(propertiesInstance.isGameFolders());
     steamGridDbKeyField.setText(propertiesInstance.getSteamGridDbKey());
+    themeComboBox.getItems().setAll(Theme.values());
+    themeComboBox.setValue(propertiesInstance.getTheme());
   }
 
   @FXML
@@ -173,6 +178,10 @@ public class VideoCaptureProcessorSettingsController extends FXMLController
 
     propertiesInstance.setProperty(VideoCaptureProcessorProperty.STEAM_GRID_DB_KEY_PROPERTY,
         textOf(steamGridDbKeyField).strip());
+
+    Theme theme = themeComboBox.getValue();
+    propertiesInstance.setProperty(VideoCaptureProcessorProperty.THEME_PROPERTY,
+        (theme == null ? Theme.SYSTEM : theme).name());
 
     try
     {

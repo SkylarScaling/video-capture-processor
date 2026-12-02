@@ -13,6 +13,8 @@ import com.wheezy.apps.vidcapproc.data.Game;
 import com.wheezy.apps.vidcapproc.data.GameCatalog;
 import com.wheezy.apps.vidcapproc.data.GameSelection;
 import com.wheezy.apps.vidcapproc.ui.ButtonFlash;
+import com.wheezy.apps.vidcapproc.ui.Theme;
+import com.wheezy.apps.vidcapproc.ui.Themes;
 import com.wheezy.apps.vidcapproc.ui.VideoCaptureProcessorResources;
 import com.wheezy.apps.vidcapproc.ui.components.VideoCaptureProcessorStage;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorButton;
@@ -92,6 +94,12 @@ public class VideoCaptureProcessorController extends FXMLController
 
   @FXML
   private CheckMenuItem alwaysOnTopMenuItem;
+  @FXML
+  private RadioMenuItem themeSystemMenuItem;
+  @FXML
+  private RadioMenuItem themeLightMenuItem;
+  @FXML
+  private RadioMenuItem themeDarkMenuItem;
 
   @FXML
   private CheckMenuItem showGameSelectorMenuItem;
@@ -167,6 +175,7 @@ public class VideoCaptureProcessorController extends FXMLController
     }
 
     alwaysOnTopMenuItem.setSelected(propertiesInstance.isAlwaysOnTop());
+    showTheme(propertiesInstance.getTheme());
 
     // After the properties are loaded: the remembered game and selector state come from them
     setUpGameSelector();
@@ -507,6 +516,29 @@ public class VideoCaptureProcessorController extends FXMLController
     boolean alwaysOnTop = propertiesInstance.isAlwaysOnTop();
     getStage().setAlwaysOnTop(alwaysOnTop);
     alwaysOnTopMenuItem.setSelected(alwaysOnTop);
+    showTheme(propertiesInstance.getTheme()); // it may have changed too
+  }
+
+  /** Gives the windows a theme, and ticks it in the menu. */
+  private void showTheme(Theme theme)
+  {
+    Themes.setTheme(theme);
+    (switch (theme)
+    {
+      case SYSTEM -> themeSystemMenuItem;
+      case LIGHT -> themeLightMenuItem;
+      case DARK -> themeDarkMenuItem;
+    }).setSelected(true);
+  }
+
+  /** The File menu's Theme items: applies the choice and remembers it. */
+  @FXML
+  void chooseTheme(ActionEvent event)
+  {
+    Theme theme = event.getSource() == themeLightMenuItem ? Theme.LIGHT
+        : event.getSource() == themeDarkMenuItem ? Theme.DARK : Theme.SYSTEM;
+    showTheme(theme);
+    remember(VideoCaptureProcessorProperty.THEME_PROPERTY, theme.name());
   }
 
   /** The File menu's Always On Top item: applies the choice to the window and remembers it. */

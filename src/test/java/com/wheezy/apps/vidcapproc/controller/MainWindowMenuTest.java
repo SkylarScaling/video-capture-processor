@@ -17,6 +17,8 @@ import org.junit.rules.TemporaryFolder;
 
 import com.wheezy.apps.vidcapproc.FxTestSupport;
 import com.wheezy.apps.vidcapproc.FxTestSupport.AppData;
+import com.wheezy.apps.vidcapproc.ui.Theme;
+import com.wheezy.apps.vidcapproc.ui.Themes;
 import com.wheezy.apps.vidcapproc.ui.VideoCaptureProcessorResources;
 import com.wheezy.apps.vidcapproc.ui.components.VideoCaptureProcessorStage;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorPanel;
@@ -27,6 +29,7 @@ import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.RadioMenuItem;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -92,7 +95,7 @@ public class MainWindowMenuTest
     Stage stage = showMainWindow();
 
     assertEquals(List.of("_File", "_Games"), menuBar(stage).getMenus().stream().map(Menu::getText).toList());
-    assertEquals(List.of("_Always On Top", "_Set Folders..."),
+    assertEquals(List.of("_Always On Top", "_Set Folders...", "_Theme"),
         menu(stage, "_File").getItems().stream().map(MenuItem::getText).toList());
     assertEquals(List.of("_Show Game Selector", "Selector _Position", "_Manage Games..."),
         menu(stage, "_Games").getItems().stream().map(MenuItem::getText).toList());
@@ -115,6 +118,25 @@ public class MainWindowMenuTest
     assertSame(menuBar(stage), root.getChildren().get(0));
     BorderPane body = (BorderPane) root.getChildren().get(1);
     assertSame(stage.getScene().getRoot().lookup("#gameSelectorPanel"), body.getRight());
+  }
+
+  @Test
+  public void theThemeMenuShowsTheSavedThemeAndRemembersANewOne() throws Exception
+  {
+    AppData data = FxTestSupport.useTemporaryAppData(temp.getRoot());
+    data.properties().setProperty(VideoCaptureProcessorProperty.THEME_PROPERTY, "DARK");
+    data.properties().storeProperties();
+    Stage stage = showMainWindow();
+    List<MenuItem> themes = ((Menu) item(stage, "_File", "_Theme")).getItems();
+    assertEquals(List.of("_Follow the System", "_Light", "_Dark"), themes.stream().map(MenuItem::getText).toList());
+    assertTrue(((RadioMenuItem) themes.get(2)).isSelected());
+    assertEquals(Theme.DARK, onFxThread(() -> Themes.getTheme()));
+
+    onFxThread(() -> themes.get(1).fire());
+
+    assertEquals(Theme.LIGHT, onFxThread(() -> Themes.getTheme()));
+    assertEquals(Theme.LIGHT, data.properties().getTheme());
+    onFxThread(() -> Themes.setTheme(Theme.SYSTEM));
   }
 
   @Test

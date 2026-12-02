@@ -14,7 +14,8 @@ public enum VideoCaptureProcessorProperty
   CAPTURE_NAME_FORMAT_PROPERTY("CaptureNameFormat"),
   GAME_FOLDERS_PROPERTY("GameFolders"),
   GAME_SELECTOR_SIDE_PROPERTY("GameSelectorSide"),
-  STEAM_GRID_DB_KEY_PROPERTY("SteamGridDbKey");
+  STEAM_GRID_DB_KEY_PROPERTY("SteamGridDbKey"),
+  THEME_PROPERTY("Theme");
 
   private String name;
 

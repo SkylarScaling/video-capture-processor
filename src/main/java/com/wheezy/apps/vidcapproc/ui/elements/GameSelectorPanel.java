@@ -62,7 +62,7 @@ public class GameSelectorPanel extends BorderPane
   {
     handle.setPadding(Insets.EMPTY);
     handle.setFont(Font.font(null, FontWeight.BOLD, 16)); // the arrow is the only clue that this is clickable
-    handle.setStyle("-fx-background-color: #ececec; -fx-background-radius: 0;");
+    handle.getStyleClass().add("selector-handle");
     handle.setOnAction(event -> toggle());
 
     gameNameLabel.setFont(Font.font(null, FontWeight.BOLD, 14));
@@ -81,7 +81,7 @@ public class GameSelectorPanel extends BorderPane
     content.setPrefWidth(CONTENT_WIDTH);
     content.getChildren().addAll(gameNameLabel, scroll, manageButton);
 
-    setStyle("-fx-background-color: white;");
+    getStyleClass().add("app-surface");
     arrange();
 
     expanded.addListener((observable, wasExpanded, isExpanded) -> showExpanded(isExpanded));
