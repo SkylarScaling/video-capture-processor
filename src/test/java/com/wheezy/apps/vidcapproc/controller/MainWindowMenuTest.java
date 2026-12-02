@@ -95,7 +95,7 @@ public class MainWindowMenuTest
     Stage stage = showMainWindow();
 
     assertEquals(List.of("_File", "_Games"), menuBar(stage).getMenus().stream().map(Menu::getText).toList());
-    assertEquals(List.of("_Always On Top", "_Set Folders...", "_Theme"),
+    assertEquals(List.of("_Always On Top", "_Set Folders...", "Edit _Clip Labels...", "_Theme"),
         menu(stage, "_File").getItems().stream().map(MenuItem::getText).toList());
     assertEquals(List.of("_Show Game Selector", "Selector _Position", "_Manage Games..."),
         menu(stage, "_Games").getItems().stream().map(MenuItem::getText).toList());
@@ -104,6 +104,8 @@ public class MainWindowMenuTest
     assertEquals(ctrl(KeyCode.S), item(stage, "_Games", "_Show Game Selector").getAccelerator());
     assertEquals(ctrl(KeyCode.G), item(stage, "_Games", "_Manage Games...").getAccelerator());
     assertNotNull(item(stage, "_File", "_Set Folders...").getOnAction());
+    assertEquals(ctrl(KeyCode.E), item(stage, "_File", "Edit _Clip Labels...").getAccelerator());
+    assertNotNull(item(stage, "_File", "Edit _Clip Labels...").getOnAction());
     assertNotNull(item(stage, "_Games", "_Manage Games...").getOnAction());
   }
 

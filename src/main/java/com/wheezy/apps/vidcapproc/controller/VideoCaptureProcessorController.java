@@ -575,6 +575,15 @@ public class VideoCaptureProcessorController extends FXMLController
     gameSelectorPanel.toggle();
   }
 
+  @FXML
+  void editClipLabels(ActionEvent event)
+  {
+    VideoCaptureProcessorStage stage = new VideoCaptureProcessorStage(
+        VideoCaptureProcessorResources.CLIP_EDITOR_FXML, "Clip Labels", true);
+    stage.initOwner(getStage());
+    stage.showAndWait();
+  }
+
   private void openGameManager()
   {
     VideoCaptureProcessorStage stage = new VideoCaptureProcessorStage(
