@@ -82,9 +82,9 @@
 </MenuBar>
 <BorderPane fx:id="mainBody" stylesheets="@main-window.css" styleClass="app-surface">
 <center>
-<AnchorPane fx:id="mainControls" maxWidth="277.0" minWidth="277.0" prefHeight="320.0" prefWidth="277.0" styleClass="app-surface">
+<AnchorPane fx:id="mainControls" minHeight="245.0" minWidth="256.0" prefHeight="245.0" prefWidth="256.0" styleClass="app-surface">
 	<children>
-		<VBox alignment="CENTER" layoutX="125.0" AnchorPane.leftAnchor="125.0" AnchorPane.rightAnchor="15.0" AnchorPane.topAnchor="0.0">
+		<VBox alignment="CENTER" layoutX="118.0" AnchorPane.leftAnchor="118.0" AnchorPane.topAnchor="0.0">
 			<children>
 					<Button fx:id="keepersButton" onAction="#saveKeeper" prefHeight="40.0" prefWidth="126.0" styleClass="button, action-button" text="Keepers" textAlignment="CENTER">
 						<font>
@@ -122,7 +122,7 @@
 					</TextField>
 			</children>
          <padding>
-            <Insets bottom="15.0" top="15.0" />
+            <Insets top="3.0" />
          </padding>
 		</VBox>
 		<Label fx:id="statusLabel" alignment="CENTER" text="" textAlignment="CENTER" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
@@ -133,11 +133,11 @@
 				<DropShadow color="#0000004d" />
 			</effect>
          <padding>
-            <Insets bottom="15.0" top="15.0" />
+            <Insets bottom="8.0" />
          </padding>
 		</Label>
 		<ProgressBar fx:id="progressBar" maxHeight="8.0" minHeight="8.0" prefHeight="8.0" visible="false" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
-		<Button fx:id="settingsButton" styleClass="button, icon-button" onAction="#openSettingsDialog" maxHeight="30.0" maxWidth="30.0" minHeight="30.0" minWidth="30.0" prefHeight="30.0" prefWidth="30.0" AnchorPane.leftAnchor="3.0" AnchorPane.topAnchor="15.0">
+		<Button fx:id="settingsButton" styleClass="button, icon-button" onAction="#openSettingsDialog" maxHeight="30.0" maxWidth="30.0" minHeight="30.0" minWidth="30.0" prefHeight="30.0" prefWidth="30.0" AnchorPane.leftAnchor="3.0" AnchorPane.topAnchor="8.0">
 			<padding>
 				<Insets />
 			</padding>
@@ -156,10 +156,10 @@
                </StackPane.margin></GameSelectorButton>
 			</children>
          <padding>
-            <Insets bottom="15.0" right="15.0" top="15.0" />
+            <Insets bottom="8.0" right="15.0" top="8.0" />
          </padding>
 		</StackPane>
-		<Button fx:id="cleanupButton" styleClass="button, icon-button" onAction="#cleanupFiles" maxHeight="30.0" maxWidth="30.0" minHeight="30.0" minWidth="30.0" prefHeight="30.0" prefWidth="30.0" AnchorPane.bottomAnchor="10.0" AnchorPane.leftAnchor="3.0">
+		<Button fx:id="cleanupButton" styleClass="button, icon-button" onAction="#cleanupFiles" maxHeight="30.0" maxWidth="30.0" minHeight="30.0" minWidth="30.0" prefHeight="30.0" prefWidth="30.0" AnchorPane.bottomAnchor="6.0" AnchorPane.leftAnchor="3.0">
 			<padding>
 				<Insets />
 			</padding>

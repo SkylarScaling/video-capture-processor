@@ -144,7 +144,9 @@ public class MainWindowSelectorSideTest
   {
     show("BOTTOM", true);
 
-    assertSame(panel(), ((BorderPane) node("mainBody")).getBottom());
+    BorderPane body = (BorderPane) node("mainBody");
+    assertSame("open, the panel takes up the room", panel(), body.getCenter());
+    assertSame(node("mainControls"), body.getTop());
     assertTrue(item("_Bottom").isSelected());
     assertEquals(GameSelectorSide.BOTTOM, panel().getSide());
   }
@@ -157,7 +159,8 @@ public class MainWindowSelectorSideTest
     choose("_Left");
     assertTrue(onScreen("gameSelectorPanel") + " | " + onScreen("mainControls") + " | window " + stage.getWidth(),
         onScreen("gameSelectorPanel").getMaxX() <= onScreen("mainControls").getMinX() + 1);
-    assertNull(((BorderPane) node("mainBody")).getRight());
+    assertSame(node("mainControls"), ((BorderPane) node("mainBody")).getRight());
+    assertNull(((BorderPane) node("mainBody")).getLeft());
 
     choose("_Bottom");
     assertTrue(onScreen("gameSelectorPanel").getMinY() >= onScreen("mainControls").getMaxY() - 1);

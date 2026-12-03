@@ -13,6 +13,7 @@ import com.wheezy.apps.vidcapproc.data.Game;
 import com.wheezy.apps.vidcapproc.data.GameCatalog;
 import com.wheezy.apps.vidcapproc.data.GameSelection;
 import com.wheezy.apps.vidcapproc.ui.ButtonFlash;
+import com.wheezy.apps.vidcapproc.ui.MainWindowSize;
 import com.wheezy.apps.vidcapproc.ui.Theme;
 import com.wheezy.apps.vidcapproc.ui.Themes;
 import com.wheezy.apps.vidcapproc.ui.VideoCaptureProcessorResources;
@@ -29,6 +30,9 @@ import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorPro
 import com.wheezy.components.FXMLController;
 import com.wheezy.utils.ui.AlertDialog;
 
+import javafx.animation.Animation;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.concurrent.Worker;
 import javafx.event.ActionEvent;
@@ -38,6 +42,7 @@ import javafx.geometry.Pos;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
@@ -52,9 +57,11 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
+import javafx.util.Duration;
 
 public class VideoCaptureProcessorController extends FXMLController
 {
@@ -108,7 +115,7 @@ public class VideoCaptureProcessorController extends FXMLController
   private BorderPane mainBody;
 
   @FXML
-  private Node mainControls;
+  private Region mainControls;
 
   @FXML
   private RadioMenuItem selectorLeftMenuItem;
@@ -121,6 +128,27 @@ public class VideoCaptureProcessorController extends FXMLController
 
   /** Moves and cleanups in progress. Closing the window while this is above zero asks first. */
   private int runningTasks;
+
+  /**
+   * How much a window may hang over the edges of a screen and still count as fitting: Windows
+   * gives windows invisible borders, so one that looks flush is a few pixels over.
+   */
+  private static final double SIDE_OVERHANG = 8;
+
+  /** The sizes the user has given the window's parts. */
+  private MainWindowSize size;
+
+  /** Set once the window is showing, when it starts being sized and watched for resizing. */
+  private boolean shown;
+
+  /**
+   * Running just after the window's screen scaling changed, as it does between monitors set to
+   * different scales. Windows then resizes the window by itself, which is not the user's doing.
+   */
+  private final PauseTransition rescaling = new PauseTransition(Duration.millis(500));
+
+  /** The selector changed while the window was maximized, so its normal size is out of date. */
+  private boolean resizeWhenRestored;
 
   /** How far the window was last moved to keep a grown selector on the screen, and where that left it. */
   private Point2D pushed = Point2D.ZERO;
@@ -136,6 +164,19 @@ public class VideoCaptureProcessorController extends FXMLController
     if (stage != null)
     {
       stage.setOnCloseRequest(this::closeRequested);
+      stage.addEventHandler(WindowEvent.WINDOW_SHOWN, event -> windowShown());
+      stage.addEventHandler(WindowEvent.WINDOW_HIDING, event -> rememberSize());
+      stage.maximizedProperty().addListener((observable, wasMaximized, isMaximized) ->
+      {
+        if (!isMaximized && resizeWhenRestored)
+        {
+          Platform.runLater(() ->
+          {
+            resizeWhenRestored = false;
+            setWindowSize();
+          });
+        }
+      });
     }
   }
 
@@ -193,11 +234,13 @@ public class VideoCaptureProcessorController extends FXMLController
     selection.selectedGameProperty().addListener((observable, oldGame, newGame) -> showSelectedGame(newGame));
 
     // Start as the user left it. This comes before the listener below, so it neither saves nor resizes.
+    size = MainWindowSize.load(propertiesInstance);
     GameSelectorSide side = propertiesInstance.getGameSelectorSide();
-    placeSelector(side);
+    gameSelectorPanel.setSide(side);
     menuItemFor(side).setSelected(true);
     gameSelectorPanel.setExpanded(Boolean
         .parseBoolean(propertiesInstance.getProperty(VideoCaptureProcessorProperty.GAME_SELECTOR_VISIBLE_PROPERTY)));
+    arrange(); // the window takes its first size from this
     gameSelectorPanel.expandedProperty()
         .addListener((observable, wasExpanded, isExpanded) -> gameSelectorToggled(isExpanded));
 
@@ -226,7 +269,7 @@ public class VideoCaptureProcessorController extends FXMLController
 
     GameSelectorSide oldSide = gameSelectorPanel.getSide();
     boolean wasExpanded = gameSelectorPanel.isExpanded();
-    placeSelector(side);
+    gameSelectorPanel.setSide(side);
     remember(VideoCaptureProcessorProperty.GAME_SELECTOR_SIDE_PROPERTY, side.name());
     fitWindow(oldSide, wasExpanded);
   }
@@ -241,19 +284,201 @@ public class VideoCaptureProcessorController extends FXMLController
     };
   }
 
-  private void placeSelector(GameSelectorSide side)
+  /**
+   * Lays out the controls and the selector for the selector's side and state, at the
+   * user's sizes. Whichever of the two should take up any extra room goes in the center:
+   * the selector while it is open, otherwise the controls.
+   */
+  private void arrange()
   {
-    // A node can only be in one place, so it leaves its old one before taking the new one
-    mainBody.setLeft(null);
-    mainBody.setRight(null);
-    mainBody.setBottom(null);
-    gameSelectorPanel.setSide(side);
-    switch (side)
+    GameSelectorSide side = gameSelectorPanel.getSide();
+    boolean isExpanded = gameSelectorPanel.isExpanded();
+
+    gameSelectorPanel.setContentSize(size.sideWidth(), size.bottomWidth(), size.bottomHeight());
+    mainControls.setPrefSize(size.controlsWidth(), size.controlsHeight());
+    // Above a wider selector the controls keep their width, and are centered
+    mainControls.setMaxSize(side == GameSelectorSide.BOTTOM && isExpanded ? size.controlsWidth() : Double.MAX_VALUE,
+        Double.MAX_VALUE);
+    BorderPane.setAlignment(mainControls, Pos.TOP_CENTER);
+
+    Node center = isExpanded ? gameSelectorPanel : mainControls;
+    Node edge = isExpanded ? mainControls : gameSelectorPanel;
+    Node top = side == GameSelectorSide.BOTTOM && isExpanded ? edge : null;
+    Node bottom = side == GameSelectorSide.BOTTOM && !isExpanded ? edge : null;
+    // Open on one side puts the controls on the other
+    Node left = side != GameSelectorSide.BOTTOM && (side == GameSelectorSide.LEFT) != isExpanded ? edge : null;
+    Node right = side != GameSelectorSide.BOTTOM && (side == GameSelectorSide.RIGHT) != isExpanded ? edge : null;
+
+    if (mainBody.getCenter() != center || mainBody.getTop() != top || mainBody.getBottom() != bottom
+        || mainBody.getLeft() != left || mainBody.getRight() != right)
     {
-      case LEFT -> mainBody.setLeft(gameSelectorPanel);
-      case RIGHT -> mainBody.setRight(gameSelectorPanel);
-      case BOTTOM -> mainBody.setBottom(gameSelectorPanel);
+      // A node can only be in one place, so they all leave their old ones first
+      mainBody.setCenter(null);
+      mainBody.setTop(null);
+      mainBody.setBottom(null);
+      mainBody.setLeft(null);
+      mainBody.setRight(null);
+      mainBody.setCenter(center);
+      mainBody.setTop(top);
+      mainBody.setBottom(bottom);
+      mainBody.setLeft(left);
+      mainBody.setRight(right);
     }
+  }
+
+  /** Once the window is up: makes sure it fits the screen it opened on, and watches it being resized. */
+  private void windowShown()
+  {
+    Stage stage = getStage();
+    Scene scene = stage.getScene();
+    scene.getRoot().applyCss();
+    scene.getRoot().layout();
+    shown = true;
+
+    fitToScreen();
+    // Looked at afterwards, once the window knows whether it was maximized rather than resized
+    scene.widthProperty().addListener((observable, oldWidth, newWidth) -> Platform.runLater(this::windowResized));
+    scene.heightProperty().addListener((observable, oldHeight, newHeight) -> Platform.runLater(this::windowResized));
+    rescaling.setOnFinished(event -> restoreSize());
+    stage.outputScaleXProperty().addListener((observable, oldScale, newScale) -> rescaling.playFromStart());
+    if (Boolean.parseBoolean(propertiesInstance.getProperty(VideoCaptureProcessorProperty.WINDOW_MAXIMIZED_PROPERTY)))
+    {
+      stage.setMaximized(true);
+    }
+  }
+
+  /**
+   * Shrinks and moves a window that does not fit its screen, as can happen when the sizes
+   * were saved on a bigger monitor or at a higher resolution.
+   */
+  private void fitToScreen()
+  {
+    Stage stage = getStage();
+    Rectangle2D screen = screenAt(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
+    shrinkToFit(screen);
+    arrange();
+    setWindowSize();
+    stage.setX(within(stage.getX(), stage.getWidth(), screen.getMinX(), screen.getMaxX(), SIDE_OVERHANG));
+    stage.setY(within(stage.getY(), stage.getHeight(), screen.getMinY(), screen.getMaxY(), 0));
+  }
+
+  private static Rectangle2D screenAt(double x, double y, double width, double height)
+  {
+    return Screen.getScreensForRectangle(x, y, Math.max(1, width), Math.max(1, height)).stream().findFirst()
+        .orElse(Screen.getPrimary()).getVisualBounds();
+  }
+
+  private void shrinkToFit(Rectangle2D screen)
+  {
+    Dimension2D frame = frame();
+    size.shrinkToFit(gameSelectorPanel.getSide(), gameSelectorPanel.isExpanded(),
+        screen.getWidth() + 2 * SIDE_OVERHANG - frame.getWidth(),
+        screen.getHeight() + SIDE_OVERHANG - frame.getHeight() - menuHeight());
+  }
+
+  /** How much bigger the window is than what is in it. It can differ between monitors, so it is not kept. */
+  private Dimension2D frame()
+  {
+    Stage stage = getStage();
+    return new Dimension2D(stage.getWidth() - stage.getScene().getWidth(),
+        stage.getHeight() - stage.getScene().getHeight());
+  }
+
+  /** The height of what is above the body. */
+  private double menuHeight()
+  {
+    Parent root = getStage().getScene().getRoot();
+    return root.prefHeight(-1) - mainBody.prefHeight(-1);
+  }
+
+  /**
+   * Where a window has to start, along one axis, to be on the screen. One that is over an
+   * edge by no more than the overhang is left alone. If it cannot fit, its left or top edge wins.
+   */
+  static double within(double start, double length, double min, double max, double overhang)
+  {
+    double shown = start;
+    if (shown + length > max + SIDE_OVERHANG)
+    {
+      shown = max + overhang - length;
+    }
+    if (shown < min - overhang)
+    {
+      shown = min - overhang;
+    }
+    return shown;
+  }
+
+  /** Gives the window the size its parts add up to, and stops the user making it too small for them. */
+  private void setWindowSize()
+  {
+    Stage stage = getStage();
+    GameSelectorSide side = gameSelectorPanel.getSide();
+    boolean isExpanded = gameSelectorPanel.isExpanded();
+    Dimension2D minimum = size.minimumBody(side, isExpanded);
+    Dimension2D frame = frame();
+    stage.setMinWidth(minimum.getWidth() + frame.getWidth());
+    stage.setMinHeight(minimum.getHeight() + frame.getHeight() + menuHeight());
+    // The parts ask for exactly these sizes. Unlike setting the width and height, which waits
+    // for the next frame, this resizes at once, so the layout and the position stay in step.
+    stage.sizeToScene();
+  }
+
+  /** Gives the window its own size again, unless it is maximized or minimized. */
+  private void restoreSize()
+  {
+    Stage stage = getStage();
+    if (stage.isShowing() && !stage.isMaximized() && !stage.isIconified() && !resizeWhenRestored)
+    {
+      setWindowSize();
+    }
+  }
+
+  private void windowResized()
+  {
+    if (takeUserSize(gameSelectorPanel.getSide(), gameSelectorPanel.isExpanded()))
+    {
+      arrange();
+    }
+  }
+
+  /**
+   * Takes note of a window the user has resized, with the selector as given.
+   *
+   * @return whether the window was a different size from the one its parts add up to
+   */
+  private boolean takeUserSize(GameSelectorSide side, boolean isExpanded)
+  {
+    Stage stage = getStage();
+    if (!shown || resizeWhenRestored || rescaling.getStatus() == Animation.Status.RUNNING || !stage.isShowing()
+        || stage.isMaximized() || stage.isIconified())
+    {
+      return false;
+    }
+    // The size of what is in the window: unlike the window's own size, it has no frame to guess at
+    Dimension2D body = size.body(side, isExpanded);
+    double wider = noticeable(stage.getScene().getWidth() - body.getWidth());
+    double taller = noticeable(stage.getScene().getHeight() - menuHeight() - body.getHeight());
+    if (wider == 0 && taller == 0)
+    {
+      return false;
+    }
+    size.resize(side, isExpanded, wider, taller);
+    return true;
+  }
+
+  /** Screen scaling can shift a size by a fraction of a pixel, which must not add up over time. */
+  private static double noticeable(double change)
+  {
+    return Math.abs(change) < 2 ? 0 : change;
+  }
+
+  /** Saves the window's sizes, and whether it is maximized, for next time. */
+  private void rememberSize()
+  {
+    windowResized();
+    size.save(propertiesInstance);
+    remember(VideoCaptureProcessorProperty.WINDOW_MAXIMIZED_PROPERTY, Boolean.toString(getStage().isMaximized()));
   }
 
   private void remember(VideoCaptureProcessorProperty property, String value)
@@ -286,16 +511,23 @@ public class VideoCaptureProcessorController extends FXMLController
   private void fitWindow(GameSelectorSide oldSide, boolean wasExpanded)
   {
     Stage stage = getStage();
-    if (stage == null || !stage.isShowing())
+    if (stage == null || !stage.isShowing() || !shown)
     {
+      arrange();
+      return;
+    }
+    if (stage.isMaximized() || resizeWhenRestored)
+    {
+      // A maximized window stays as it is; it gets its new size when it is restored
+      resizeWhenRestored = true;
+      arrange();
       return;
     }
     GameSelectorSide side = gameSelectorPanel.getSide();
     boolean isExpanded = gameSelectorPanel.isExpanded();
-    double controlsWidth = mainControls.prefWidth(-1);
-    Dimension2D oldExtent = GameSelectorPanel.extent(oldSide, wasExpanded, controlsWidth);
-    Dimension2D newExtent = GameSelectorPanel.extent(side, isExpanded, controlsWidth);
-    double oldControlsX = controlsX(oldSide, oldExtent);
+    takeUserSize(oldSide, wasExpanded); // in case it was resized a moment ago
+    double oldControlsX = size.controlsX(oldSide, wasExpanded);
+    Dimension2D oldBody = size.body(oldSide, wasExpanded);
 
     // Still the old position and size: nothing has resized the window yet
     Rectangle2D old = new Rectangle2D(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
@@ -306,16 +538,19 @@ public class VideoCaptureProcessorController extends FXMLController
       home = home.subtract(pushed);
     }
 
-    stage.sizeToScene();
+    Rectangle2D screen = screenAt(old.getMinX() + oldControlsX, old.getMinY(), 1, 1);
+    shrinkToFit(screen); // a selector sized on a bigger screen
+    arrange();
+    setWindowSize();
 
     // The controls are always at the same height in the window, so only a side selector moves it
-    double x = home.getX() - (controlsX(side, newExtent) - oldControlsX);
+    double x = home.getX() - (size.controlsX(side, isExpanded) - oldControlsX);
     double y = home.getY();
-    double width = old.getWidth() + newExtent.getWidth() - oldExtent.getWidth();
-    double height = old.getHeight() + newExtent.getHeight() - oldExtent.getHeight();
+    // Worked out from what changed, not read back from the window: scaling can report that a pixel out
+    Dimension2D body = size.body(side, isExpanded);
+    double width = old.getWidth() + body.getWidth() - oldBody.getWidth();
+    double height = old.getHeight() + body.getHeight() - oldBody.getHeight();
 
-    Rectangle2D screen = Screen.getScreensForRectangle(old.getMinX() + oldControlsX, old.getMinY(), 1, 1)
-        .stream().findFirst().orElse(Screen.getPrimary()).getVisualBounds();
     double shownX = reveal(x, width, old.getMinX(), old.getWidth(), screen.getMinX(), screen.getMaxX());
     double shownY = reveal(y, height, old.getMinY(), old.getHeight(), screen.getMinY(), screen.getMaxY());
     stage.setX(shownX);
@@ -323,17 +558,6 @@ public class VideoCaptureProcessorController extends FXMLController
 
     pushed = new Point2D(shownX - x, shownY - y);
     placedAt = new Point2D(stage.getX(), stage.getY());
-  }
-
-  /** How far the main controls are from the left of the window. */
-  private static double controlsX(GameSelectorSide side, Dimension2D extent)
-  {
-    return switch (side)
-    {
-      case LEFT -> extent.getWidth();
-      case RIGHT -> 0;
-      case BOTTOM -> extent.getWidth() / 2; // they are centered above a wider selector
-    };
   }
 
   /**
