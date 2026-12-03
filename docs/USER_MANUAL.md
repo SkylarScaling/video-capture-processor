@@ -222,6 +222,7 @@ Only labels can be changed: marks can't be added, removed or moved to another ti
 - Each segment **ends at its mark**, since you usually press the button just after the moment, and starts 30 seconds before it. Change the length with *Segment length* in Settings.
 - Segments never overlap. A mark soon after another one gets a shorter segment, starting where the previous one ends.
 - A mark at 0:00, or at the same second as the one before, becomes a plain marker.
+- A new project file gets the same dates as the recording's marks file, so you can sort by date in your file manager. Saving it in LosslessCut changes its modified date.
 - The app never overwrites a project file, so your edits in LosslessCut are safe. If you change labels in the app, the project is updated only if nothing else has changed it.
 - **Create LosslessCut Project** in the clip label editor makes a project for a saved recording that doesn't have one. To remake one, delete it first.
 - If you have set a separate working directory in LosslessCut, it won't find projects beside your videos.

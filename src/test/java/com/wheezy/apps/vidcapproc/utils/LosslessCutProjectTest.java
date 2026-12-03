@@ -7,6 +7,9 @@ import static org.junit.Assert.assertTrue;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.attribute.BasicFileAttributeView;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.List;
 
 import org.junit.BeforeClass;
@@ -87,6 +90,55 @@ public class LosslessCutProjectTest
     assertEquals(2, read(project).get("version").getAsInt());
     assertEquals("game.mp4", read(project).get("mediaFileName").getAsString());
     assertEquals(List.of("0- ", "0-10 early", "724-754 it's <great> \"shot\"", "3575-3605 "), segments(project));
+  }
+
+  /** Sets a file's modified and created dates to a time long ago. */
+  private static FileTime backdate(File file) throws IOException
+  {
+    FileTime then = FileTime.fromMillis(1_600_000_000_000L);
+    Files.getFileAttributeView(file.toPath(), BasicFileAttributeView.class).setTimes(then, null, then);
+    return then;
+  }
+
+  private static void assertDated(FileTime expected, File file) throws IOException
+  {
+    BasicFileAttributes attributes = Files.readAttributes(file.toPath(), BasicFileAttributes.class);
+    assertEquals(expected, attributes.lastModifiedTime());
+    if (System.getProperty("os.name").startsWith("Windows")) // others cannot set when a file was created
+    {
+      assertEquals(expected, attributes.creationTime());
+    }
+  }
+
+  @Test
+  public void aProjectGetsTheDatesOfItsMarksAndKeepsThemWhenRewritten() throws Exception
+  {
+    File folder = folderWithCapture("1:00");
+    FileTime then = backdate(new File(folder, "game.clips"));
+
+    create(folder);
+
+    File project = new File(folder, "game-proj.llc");
+    assertDated(then, project);
+
+    ClipsFile marks = ClipsFile.read(new File(folder, "game.clips"));
+    ClipsFile relabelled = marks.saveLabels(List.of("new"));
+    assertEquals(LosslessCutProject.Update.UPDATED,
+        LosslessCutProject.update(folder, "game", marks.lines(), relabelled.lines(), 30));
+    assertDated(then, project);
+  }
+
+  @Test
+  public void aProjectKeepsItsDatesWhenItsCaptureIsRenamed() throws Exception
+  {
+    File captureDir = temp.newFolder("capture");
+    File destDir = temp.newFolder("dest");
+    write(captureDir, "game.mp4", "video");
+    FileTime then = backdate(write(captureDir, "game-proj.llc", "{ mediaFileName: 'game.mp4' }"));
+
+    new FileMoveTask("game", "BF3_game", captureDir, destDir, null).call();
+
+    assertDated(then, new File(destDir, "BF3_game-proj.llc"));
   }
 
   @Test
