@@ -92,7 +92,7 @@ Working:
 
 Known issues and gaps:
 
-- Every Swing feature is ported. Of the ideas that go beyond it (the E items in FEATURE_PARITY.md), E7 and E8 are not done and E5 (tags written into the video file) will not be done, with the reasons given there. Among the port's own ideas (the F items), sorting the games (F1) and LosslessCut project files (F4) are not done yet.
+- Every Swing feature is ported. Of the ideas that go beyond it (the E items in FEATURE_PARITY.md), E7 and E8 are not done and E5 (tags written into the video file) will not be done, with the reasons given there. Among the port's own ideas (the F items), sorting the games (F1), LosslessCut project files (F4) and a C++ OBS plugin (F7) are not done yet.
 
 ## Project layout
 
