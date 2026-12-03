@@ -24,7 +24,9 @@ public final class GameValidation
     }
     if (catalog.isTitleTaken(title.strip(), editing))
     {
-      return Optional.of("A game with this title already exists.");
+      boolean isArchived = catalog.find(title.strip()).filter(Game::isArchived).isPresent();
+      return Optional.of(isArchived ? "An archived game already has this title."
+          : "A game with this title already exists.");
     }
     return Optional.empty();
   }

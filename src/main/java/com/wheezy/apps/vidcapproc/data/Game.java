@@ -8,6 +8,7 @@ import jakarta.xml.bind.Marshaller;
 import jakarta.xml.bind.Unmarshaller;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlTransient;
 
 @XmlRootElement
 public class Game
@@ -16,6 +17,9 @@ public class Game
   private String filenameLabel;
   private String iconImageFilepath;
   private boolean isDisplayed;
+  private Long dateAdded;
+  private Long lastUsed;
+  private Boolean archived;
 
   public Game()
   {
@@ -63,6 +67,60 @@ public class Game
   public void setDisplayed(boolean isDisplayed)
   {
     this.isDisplayed = isDisplayed;
+  }
+
+  /**
+   * When the game was added, in milliseconds since 1970. Games from a file without dates
+   * have small numbers that only keep their order. Null until the game is in a catalog.
+   */
+  @XmlElement
+  public Long getDateAdded()
+  {
+    return dateAdded;
+  }
+
+  public void setDateAdded(Long dateAdded)
+  {
+    this.dateAdded = dateAdded;
+  }
+
+  /** When a capture was last saved for the game, in milliseconds since 1970, or null if never. */
+  @XmlElement
+  public Long getLastUsed()
+  {
+    return lastUsed;
+  }
+
+  public void setLastUsed(Long lastUsed)
+  {
+    this.lastUsed = lastUsed;
+  }
+
+  /**
+   * Put away: not offered in the game selector, and listed by the game manager only when
+   * asked. Whether it is displayed is kept for when it comes back.
+   */
+  @XmlTransient
+  public boolean isArchived()
+  {
+    return archived != null && archived;
+  }
+
+  public void setArchived(boolean isArchived)
+  {
+    archived = isArchived ? Boolean.TRUE : null;
+  }
+
+  /** The stored form, which leaves games that are not archived as they were. */
+  @XmlElement(name = "archived")
+  Boolean getArchivedElement()
+  {
+    return archived;
+  }
+
+  void setArchivedElement(Boolean element)
+  {
+    archived = element;
   }
 
   @Override

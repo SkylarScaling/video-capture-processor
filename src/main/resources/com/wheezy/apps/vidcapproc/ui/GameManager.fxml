@@ -2,6 +2,8 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.AnchorPane?>
@@ -13,6 +15,9 @@
 	<children>
 		<Button fx:id="addGameButton" onAction="#addGame" text="Add Game..."
 			AnchorPane.leftAnchor="14.0" AnchorPane.topAnchor="14.0" />
+		<Label text="Sort by:" AnchorPane.leftAnchor="136.0" AnchorPane.topAnchor="18.0" />
+		<ComboBox fx:id="sortBox" prefWidth="150.0"
+			AnchorPane.leftAnchor="190.0" AnchorPane.topAnchor="14.0" />
 		<Label fx:id="summaryLabel" styleClass="label, muted-text"
 			AnchorPane.rightAnchor="14.0" AnchorPane.topAnchor="18.0" />
 		<Label styleClass="label, muted-text, small-text"
@@ -29,6 +34,8 @@
 				</VBox>
 			</content>
 		</ScrollPane>
+		<CheckBox fx:id="showArchivedBox" text="Show Archived Games"
+			AnchorPane.bottomAnchor="19.0" AnchorPane.leftAnchor="14.0" />
 		<Button cancelButton="true" onAction="#close" text="Close"
 			AnchorPane.bottomAnchor="15.0" AnchorPane.rightAnchor="14.0" />
 	</children>

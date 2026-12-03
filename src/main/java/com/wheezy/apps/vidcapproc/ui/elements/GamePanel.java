@@ -15,6 +15,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
@@ -42,30 +43,48 @@ public class GamePanel extends HBox
     void moveUp(Game game);
 
     void moveDown(Game game);
+
+    /** The user wants to type the position to move the game to. */
+    void changePosition(Game game);
+
+    /** Archive the game, or bring it back if it is archived. */
+    void toggleArchived(Game game);
   }
 
   private static final double HIDDEN_OPACITY = 0.55;
+  /** Room for three digits, so that the arrows line up from row to row. */
+  private static final double POSITION_WIDTH = 42;
+  /** Room for "Unarchive", so that the buttons line up from row to row. */
+  private static final double ARCHIVE_WIDTH = 78;
 
   private final Game game;
   private final Button moveUpButton = new Button("▲");
+  private final Button positionButton = new Button();
   private final Button moveDownButton = new Button("▼");
   private final Button editButton = new Button("Edit...");
+  private final Button archiveButton = new Button();
   private final Button deleteButton = new Button("Delete");
 
   /**
-   * @param isFirst whether the game is first in the list, so it cannot move up
-   * @param isLast  whether the game is last in the list, so it cannot move down
+   * @param position where the game is in the list, counting from 1
+   * @param count    how many games the list has
    */
-  public GamePanel(Game game, boolean isFirst, boolean isLast, Actions actions)
+  public GamePanel(Game game, int position, int count, Actions actions)
   {
     this.game = game;
+    boolean isFirst = position == 1;
+    boolean isLast = position == count;
 
     setSpacing(12);
     setPadding(new Insets(6));
     setAlignment(Pos.CENTER_LEFT);
     getStyleClass().add("game-row");
-    setCursor(Cursor.HAND);
-    Tooltip.install(this, new Tooltip("Click to show or hide this game in the game selector"));
+    boolean isArchived = game.isArchived();
+    if (!isArchived)
+    {
+      setCursor(Cursor.HAND);
+      Tooltip.install(this, new Tooltip("Click to show or hide this game in the game selector"));
+    }
 
     ImageView iconView = new ImageView(GameIcons.load(game));
     iconView.setFitWidth(GameIcons.ICON_SIZE);
@@ -83,8 +102,10 @@ public class GamePanel extends HBox
     formatLabel.getStyleClass().add("muted-text");
     formatLabel.setTooltip(new Tooltip("Filename label format"));
 
-    Label statusLabel = new Label(game.isDisplayed() ? "Displayed" : "Not displayed");
-    statusLabel.getStyleClass().addAll(game.isDisplayed() ? "good-text" : "error-text", "small-text");
+    boolean isShown = game.isDisplayed() && !isArchived;
+    Label statusLabel = new Label(isArchived ? "Archived" : isShown ? "Displayed" : "Not displayed");
+    statusLabel.getStyleClass().addAll(isArchived ? "muted-text" : isShown ? "good-text" : "error-text",
+        "small-text");
 
     VBox text = new VBox(2, titleLabel, formatLabel, statusLabel);
     text.setAlignment(Pos.CENTER_LEFT);
@@ -92,20 +113,32 @@ public class GamePanel extends HBox
     // A hidden game is dimmed, but its buttons stay fully readable
     HBox shown = new HBox(12, iconBox, text);
     shown.setAlignment(Pos.CENTER_LEFT);
-    shown.setOpacity(game.isDisplayed() ? 1.0 : HIDDEN_OPACITY);
+    shown.setOpacity(isShown ? 1.0 : HIDDEN_OPACITY);
     HBox.setHgrow(shown, Priority.ALWAYS);
     shown.setMaxWidth(Double.MAX_VALUE);
 
     moveUpButton.setTooltip(new Tooltip("Move up"));
     moveUpButton.setDisable(isFirst);
     moveUpButton.setOnAction(event -> actions.moveUp(game));
+    positionButton.setText(Integer.toString(position));
+    positionButton.getStyleClass().add("position-button");
+    positionButton.setMinWidth(POSITION_WIDTH);
+    positionButton.setTooltip(new Tooltip("Position in this order. Click to move the game to another"));
+    positionButton.setDisable(count < 2);
+    positionButton.setOnAction(event -> actions.changePosition(game));
     moveDownButton.setTooltip(new Tooltip("Move down"));
     moveDownButton.setDisable(isLast);
     moveDownButton.setOnAction(event -> actions.moveDown(game));
     editButton.setOnAction(event -> actions.edit(game));
+    archiveButton.setText(isArchived ? "Unarchive" : "Archive");
+    archiveButton.setMinWidth(ARCHIVE_WIDTH);
+    archiveButton.setTooltip(new Tooltip(isArchived ? "Bring this game back"
+        : "Put this game away: out of the game selector, and listed here only with Show Archived Games"));
+    archiveButton.setOnAction(event -> actions.toggleArchived(game));
     deleteButton.setOnAction(event -> actions.delete(game));
 
-    HBox buttons = new HBox(4, moveUpButton, moveDownButton, editButton, deleteButton);
+    HBox buttons = new HBox(4, moveUpButton, positionButton, moveDownButton, editButton, archiveButton, deleteButton);
+    buttons.setMinWidth(Region.USE_PREF_SIZE); // a long title is cut short rather than the buttons
     buttons.setAlignment(Pos.CENTER_RIGHT);
 
     getChildren().addAll(shown, buttons);
@@ -113,7 +146,7 @@ public class GamePanel extends HBox
     setOnMouseClicked(event ->
     {
       // A click on one of the buttons bubbles up to here too, but it is not a request to toggle
-      if (event.getButton() == MouseButton.PRIMARY && !isOnButton(event.getTarget()))
+      if (!isArchived && event.getButton() == MouseButton.PRIMARY && !isOnButton(event.getTarget()))
       {
         actions.toggleDisplayed(game);
       }

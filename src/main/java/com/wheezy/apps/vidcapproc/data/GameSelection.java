@@ -103,7 +103,7 @@ public class GameSelection
   /** Selects the game with the given title, as stored by a previous run. Anything else means none. */
   public void restore(String title)
   {
-    set(title == null ? null : catalog.find(title).orElse(null), false);
+    set(title == null ? null : catalog.find(title).filter(game -> !game.isArchived()).orElse(null), false);
   }
 
   /** @return the selected game's filename label, if there is a game and it has a label */
@@ -125,8 +125,16 @@ public class GameSelection
   private void catalogChanged(ListChangeListener.Change<? extends Game> change)
   {
     Game current = selected.get();
-    if (current == null || contains(catalog.getGames(), current))
+    if (current == null)
     {
+      return;
+    }
+    if (contains(catalog.getGames(), current))
+    {
+      if (current.isArchived())
+      {
+        set(null, true); // a game put away is not the one being played
+      }
       return;
     }
 

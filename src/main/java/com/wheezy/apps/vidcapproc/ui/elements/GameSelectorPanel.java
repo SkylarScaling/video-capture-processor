@@ -3,6 +3,7 @@ package com.wheezy.apps.vidcapproc.ui.elements;
 import com.wheezy.apps.vidcapproc.data.Game;
 import com.wheezy.apps.vidcapproc.data.GameCatalog;
 import com.wheezy.apps.vidcapproc.data.GameSelection;
+import com.wheezy.apps.vidcapproc.data.GameSort;
 
 import java.util.function.Consumer;
 
@@ -55,6 +56,7 @@ public class GameSelectorPanel extends BorderPane
 
   private final ListChangeListener<Game> catalogListener = change -> rebuild();
   private final ChangeListener<Game> selectionListener = (observable, oldGame, newGame) -> refreshSelection();
+  private final ChangeListener<GameSort> sortListener = (observable, oldSort, newSort) -> rebuild();
 
   private GameCatalog catalog;
   private GameSelection selection;
@@ -193,11 +195,13 @@ public class GameSelectorPanel extends BorderPane
     {
       catalog.getGames().removeListener(catalogListener);
       selection.selectedGameProperty().removeListener(selectionListener);
+      catalog.sortProperty().removeListener(sortListener);
     }
     catalog = newCatalog;
     selection = newSelection;
     catalog.getGames().addListener(catalogListener);
     selection.selectedGameProperty().addListener(selectionListener);
+    catalog.sortProperty().addListener(sortListener);
     rebuild();
   }
 
@@ -263,9 +267,9 @@ public class GameSelectorPanel extends BorderPane
     noneButton.setOnAction(event -> selection.select(null));
     gamesPane.getChildren().add(noneButton);
 
-    for (Game game : catalog.newestFirst())
+    for (Game game : catalog.shownGames())
     {
-      if (game.isDisplayed())
+      if (game.isDisplayed() && !game.isArchived())
       {
         GameSelectorButton button = new GameSelectorButton(game);
         button.setOnAction(event -> selection.select(game));
