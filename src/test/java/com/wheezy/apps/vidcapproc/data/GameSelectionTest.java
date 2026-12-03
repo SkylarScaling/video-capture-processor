@@ -159,7 +159,7 @@ public class GameSelectionTest
     selection.select(alpha);
     remembered.clear();
 
-    catalog.moveDown(alpha); // reorders the whole list at once
+    catalog.moveShown(alpha, -1); // reorders the whole list at once
     catalog.setDisplayed(beta, false);
     catalog.add(game("Gamma", "G"));
     catalog.remove(beta);

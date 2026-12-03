@@ -58,6 +58,18 @@ public class GamePanelTest
     {
       calls.add("down " + game.getGameTitle());
     }
+
+    @Override
+    public void changePosition(Game game)
+    {
+      calls.add("position " + game.getGameTitle());
+    }
+
+    @Override
+    public void toggleArchived(Game game)
+    {
+      calls.add("archive " + game.getGameTitle());
+    }
   }
 
   @BeforeClass
@@ -108,9 +120,9 @@ public class GamePanelTest
   @Test
   public void showsTheTitleFilenameFormatAndDisplayedState() throws Exception
   {
-    GamePanel shown = onFxThread(() -> new GamePanel(game("Battlefield 3", "BF3", true), false, false,
+    GamePanel shown = onFxThread(() -> new GamePanel(game("Battlefield 3", "BF3", true), 2, 3,
         new RecordingActions()));
-    GamePanel hidden = onFxThread(() -> new GamePanel(game("Black Ops 2", "", false), false, false,
+    GamePanel hidden = onFxThread(() -> new GamePanel(game("Black Ops 2", "", false), 2, 3,
         new RecordingActions()));
 
     assertTrue(hasLabel(shown, "Battlefield 3"));
@@ -123,8 +135,8 @@ public class GamePanelTest
   @Test
   public void aHiddenGameIsDimmed() throws Exception
   {
-    GamePanel shown = onFxThread(() -> new GamePanel(game("A", "A", true), false, false, new RecordingActions()));
-    GamePanel hidden = onFxThread(() -> new GamePanel(game("B", "B", false), false, false, new RecordingActions()));
+    GamePanel shown = onFxThread(() -> new GamePanel(game("A", "A", true), 2, 3, new RecordingActions()));
+    GamePanel hidden = onFxThread(() -> new GamePanel(game("B", "B", false), 2, 3, new RecordingActions()));
 
     assertEquals(1.0, shown.getChildren().get(0).getOpacity(), 0.001);
     assertTrue(hidden.getChildren().get(0).getOpacity() < 1.0);
@@ -133,9 +145,9 @@ public class GamePanelTest
   @Test
   public void theFirstGameCannotMoveUpAndTheLastCannotMoveDown() throws Exception
   {
-    GamePanel first = onFxThread(() -> new GamePanel(game("A", "A", true), true, false, new RecordingActions()));
-    GamePanel last = onFxThread(() -> new GamePanel(game("B", "B", true), false, true, new RecordingActions()));
-    GamePanel only = onFxThread(() -> new GamePanel(game("C", "C", true), true, true, new RecordingActions()));
+    GamePanel first = onFxThread(() -> new GamePanel(game("A", "A", true), 1, 3, new RecordingActions()));
+    GamePanel last = onFxThread(() -> new GamePanel(game("B", "B", true), 3, 3, new RecordingActions()));
+    GamePanel only = onFxThread(() -> new GamePanel(game("C", "C", true), 1, 1, new RecordingActions()));
 
     assertTrue(button(first, "▲").isDisabled());
     assertFalse(button(first, "▼").isDisabled());
@@ -149,7 +161,7 @@ public class GamePanelTest
   public void theButtonsAskForTheirActions() throws Exception
   {
     RecordingActions actions = new RecordingActions();
-    GamePanel panel = onFxThread(() -> new GamePanel(game("Alpha", "A", true), false, false, actions));
+    GamePanel panel = onFxThread(() -> new GamePanel(game("Alpha", "A", true), 2, 3, actions));
 
     onFxThread(() ->
     {
@@ -157,16 +169,19 @@ public class GamePanelTest
       button(panel, "Delete").fire();
       button(panel, "▲").fire();
       button(panel, "▼").fire();
+      button(panel, "2").fire();
+      button(panel, "Archive").fire();
     });
 
-    assertEquals(List.of("edit Alpha", "delete Alpha", "up Alpha", "down Alpha"), actions.calls);
+    assertEquals(List.of("edit Alpha", "delete Alpha", "up Alpha", "down Alpha",
+        "position Alpha", "archive Alpha"), actions.calls);
   }
 
   @Test
   public void clickingTheRowTogglesButClickingAButtonDoesNot() throws Exception
   {
     RecordingActions actions = new RecordingActions();
-    GamePanel panel = onFxThread(() -> new GamePanel(game("Alpha", "A", true), false, false, actions));
+    GamePanel panel = onFxThread(() -> new GamePanel(game("Alpha", "A", true), 2, 3, actions));
 
     onFxThread(() ->
     {
@@ -183,7 +198,7 @@ public class GamePanelTest
   public void aRowKnowsItsGame() throws Exception
   {
     Game game = game("Alpha", "A", true);
-    GamePanel panel = onFxThread(() -> new GamePanel(game, false, false, new RecordingActions()));
+    GamePanel panel = onFxThread(() -> new GamePanel(game, 2, 3, new RecordingActions()));
 
     assertNotNull(panel.getGame());
     assertEquals(game, panel.getGame());

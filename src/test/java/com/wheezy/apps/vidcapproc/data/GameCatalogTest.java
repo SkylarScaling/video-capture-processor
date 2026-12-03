@@ -90,7 +90,7 @@ public class GameCatalogTest
     catalog.add(game("Beta", "B"));
     Game gamma = game("Gamma", "G");
     catalog.add(gamma);
-    catalog.moveUp(gamma);
+    catalog.moveShown(gamma, 1);
     catalog.setDisplayed(catalog.getGames().get(0), false);
 
     GameCatalog reloaded = reload();
@@ -167,11 +167,11 @@ public class GameCatalogTest
     catalog.add(alpha);
     catalog.add(beta);
 
-    catalog.moveUp(alpha);
-    catalog.moveDown(beta);
+    catalog.moveShown(alpha, 1);
+    catalog.moveShown(beta, -1);
     assertEquals(List.of("Alpha", "Beta"), titles());
 
-    catalog.moveDown(alpha);
+    catalog.moveShown(alpha, -1);
     assertEquals(List.of("Beta", "Alpha"), titles());
   }
 
@@ -185,7 +185,7 @@ public class GameCatalogTest
     catalog.add(alpha); // 1
     catalog.add(game("Beta", "B")); // 2
     catalog.setDisplayed(alpha, false); // 3: the same instance changed
-    catalog.moveDown(alpha); // 4
+    catalog.moveShown(alpha, -1); // 4
     catalog.remove(alpha); // 5
 
     assertEquals(5, changes.get());
@@ -223,7 +223,7 @@ public class GameCatalogTest
     Files.writeString(new File(file, "inside").toPath(), "x");
     assertThrows(IOException.class, () -> catalog.setDisplayed(alpha, false));
     assertTrue("toggle undone", alpha.isDisplayed());
-    assertThrows(IOException.class, () -> catalog.moveDown(alpha));
+    assertThrows(IOException.class, () -> catalog.moveShown(alpha, -1));
     assertEquals("move undone", List.of("Alpha", "Beta"), titles());
     assertThrows(IOException.class, () -> catalog.remove(alpha));
     assertEquals("remove undone", List.of("Alpha", "Beta"), titles());

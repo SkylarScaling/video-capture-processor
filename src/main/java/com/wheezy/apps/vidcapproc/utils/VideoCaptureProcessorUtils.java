@@ -9,6 +9,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import com.wheezy.apps.vidcapproc.data.Game;
+import com.wheezy.apps.vidcapproc.data.GameCatalog;
 import com.wheezy.apps.vidcapproc.data.GameSelection;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperties;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperty;
@@ -71,6 +72,7 @@ public class VideoCaptureProcessorUtils
     }
 
     String captureName = FileUtility.getFilename(newFile, false);
+    Game game = GameSelection.getInstance().getSelectedGame();
     // With a game selected, its label comes first: <game label>_<filename label>_<original name>
     String newName = CaptureNaming.buildName(selectedGameLabel(), filenameLabel, captureName);
     FileMoveTask task = new FileMoveTask(captureName, newName, captureDir, destinationFor(props, new File(destLocation)),
@@ -79,7 +81,11 @@ public class VideoCaptureProcessorUtils
     task.setOnSucceeded(event ->
     {
       FileMoveTask.Result result = task.getValue();
-      if (!result.succeeded())
+      if (result.succeeded())
+      {
+        recordUse(game);
+      }
+      else
       {
         AlertDialog.displayAlertDialog(AlertType.WARNING, "Problem Moving Files",
             "File move was unable to complete for the following reason: ",
@@ -189,11 +195,16 @@ public class VideoCaptureProcessorUtils
       }
     }
 
+    Game game = GameSelection.getInstance().getSelectedGame();
     FileCleanupTask task = new FileCleanupTask(captureDir, marksDir, saveDir, selectedGameLabel());
 
     task.setOnSucceeded(event ->
     {
       FileCleanupTask.Result result = task.getValue();
+      if (result.savedCaptures() > 0)
+      {
+        recordUse(game); // Save Clips First saved to the Clips folder
+      }
       if (!result.succeeded())
       {
         AlertDialog.displayAlertDialog(AlertType.WARNING, "Cleanup Stopped",
@@ -217,6 +228,31 @@ public class VideoCaptureProcessorUtils
 
     new Thread(task, "file-cleanup").start();
     return task;
+  }
+
+  /**
+   * Notes that files have been saved for a game, which is what the Recently Used order goes by.
+   *
+   * @param game the game that was selected when saving started, or null for none
+   */
+  private static void recordUse(Game game)
+  {
+    GameCatalog catalog = GameCatalog.getInstance();
+    // Looked up again: it may have been edited or deleted while the files moved
+    Optional<Game> listed = game == null ? Optional.empty() : catalog.find(game.getGameTitle());
+    if (listed.isEmpty())
+    {
+      return;
+    }
+    try
+    {
+      catalog.markUsed(listed.get());
+    }
+    catch (IOException e)
+    {
+      // The files are saved, so this is not worth a dialog
+      logger.log(Level.WARNING, "Game Save Error", e);
+    }
   }
 
   /** The Keepers or Clips folder, or the selected game's folder inside it when games have their own. */

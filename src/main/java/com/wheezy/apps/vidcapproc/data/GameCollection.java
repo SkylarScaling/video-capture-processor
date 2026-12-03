@@ -15,6 +15,19 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 public class GameCollection
 {
   private final List<Game> gameSet = new ArrayList<>();
+  private String sortOrder;
+
+  /** The name of the {@link GameSort} the games are shown in. The Swing app's files have none. */
+  @XmlElement
+  public String getSortOrder()
+  {
+    return sortOrder;
+  }
+
+  public void setSortOrder(String sortOrder)
+  {
+    this.sortOrder = sortOrder;
+  }
 
   @XmlElement(name = "gameSet")
   public List<Game> getGameSet()
