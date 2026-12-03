@@ -20,7 +20,7 @@ A JavaFX (Java 25, JavaFX 27) desktop app that moves the newest game-capture vid
 mvn clean package                      # compile, run tests, build jars
 mvn test                               # tests only
 mvn test -Dtest=FileMoveTaskTest#reportsMissingFilesWithoutThrowing   # single test
-java --enable-native-access=javafx.graphics -p "target/video-capture-processor-1.0-SNAPSHOT.jar;target/modules" -m com.wheezy.apps.vidcapproc/com.wheezy.apps.vidcapproc.VideoCaptureProcessor
+java --enable-native-access=javafx.graphics -p "target/video-capture-processor-1.0.jar;target/modules" -m com.wheezy.apps.vidcapproc/com.wheezy.apps.vidcapproc.VideoCaptureProcessor
 .\package.cmd                          # Windows app folder via jpackage (package.ps1), in dist/ unless -Destination is given
 bash package.sh                        # the same on Linux
 ```
