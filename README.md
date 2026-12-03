@@ -4,6 +4,8 @@ A small JavaFX desktop app for sorting game-capture recordings. Point it at the 
 
 This is a JavaFX rewrite of the older Swing app, [VideoCaptureProcessor](https://github.com/SkylarScaling/VideoCaptureProcessor). Every feature of that app has been ported; see [Status](#status) for what works and which ideas beyond it are still open.
 
+How to use it, with screenshots, is in the [user manual](docs/USER_MANUAL.md).
+
 ## Requirements
 
 - JDK 25 or newer
