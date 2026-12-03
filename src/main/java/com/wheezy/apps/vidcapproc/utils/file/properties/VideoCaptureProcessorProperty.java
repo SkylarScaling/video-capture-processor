@@ -15,7 +15,14 @@ public enum VideoCaptureProcessorProperty
   GAME_FOLDERS_PROPERTY("GameFolders"),
   GAME_SELECTOR_SIDE_PROPERTY("GameSelectorSide"),
   STEAM_GRID_DB_KEY_PROPERTY("SteamGridDbKey"),
-  THEME_PROPERTY("Theme");
+  THEME_PROPERTY("Theme"),
+  // The sizes of the main window's parts (see MainWindowSize), and whether it was left maximized
+  WINDOW_WIDTH_PROPERTY("WindowWidth"),
+  WINDOW_HEIGHT_PROPERTY("WindowHeight"),
+  SELECTOR_WIDTH_PROPERTY("GameSelectorWidth"),
+  SELECTOR_BOTTOM_WIDTH_PROPERTY("GameSelectorBottomWidth"),
+  SELECTOR_BOTTOM_HEIGHT_PROPERTY("GameSelectorBottomHeight"),
+  WINDOW_MAXIMIZED_PROPERTY("WindowMaximized");
 
   private String name;
 

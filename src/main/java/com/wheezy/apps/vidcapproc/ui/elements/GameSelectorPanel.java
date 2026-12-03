@@ -10,7 +10,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
-import javafx.geometry.Dimension2D;
+
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -35,11 +35,16 @@ import javafx.scene.text.FontWeight;
  */
 public class GameSelectorPanel extends BorderPane
 {
-  /** Wide enough for four game buttons in a row, beside the scroll bar. */
+  /** How wide the games are until resized: four game buttons in a row, beside the scroll bar. */
   public static final double CONTENT_WIDTH = 430;
-  /** How tall the games are shown when the panel is below the controls: about three rows. */
+  /** How tall the games are below the controls until resized: about three rows. */
   public static final double BOTTOM_CONTENT_HEIGHT = 360;
-  private static final double HANDLE_THICKNESS = 22;
+  /** The narrowest the games can be made: room for the Manage Games button and one column of icons. */
+  public static final double MIN_CONTENT_WIDTH = 140;
+  /** The shortest the games can be made below the controls: one row. */
+  public static final double MIN_CONTENT_HEIGHT = 180;
+  /** The width, or below the controls the height, of the strip that opens and closes the panel. */
+  public static final double HANDLE_THICKNESS = 22;
 
   private final BooleanProperty expanded = new SimpleBooleanProperty(false);
   private final Button handle = new Button();
@@ -57,6 +62,9 @@ public class GameSelectorPanel extends BorderPane
   private Runnable onManageGames = () -> {};
   private Consumer<Game> onEditGame = game -> {};
   private GameSelectorSide side = GameSelectorSide.RIGHT;
+  private double sideWidth = CONTENT_WIDTH;
+  private double bottomWidth = CONTENT_WIDTH;
+  private double bottomHeight = BOTTOM_CONTENT_HEIGHT;
 
   public GameSelectorPanel()
   {
@@ -77,8 +85,6 @@ public class GameSelectorPanel extends BorderPane
     manageButton.setOnAction(event -> onManageGames.run());
 
     content.setPadding(new Insets(10));
-    content.setMinWidth(CONTENT_WIDTH);
-    content.setPrefWidth(CONTENT_WIDTH);
     content.getChildren().addAll(gameNameLabel, scroll, manageButton);
 
     getStyleClass().add("app-surface");
@@ -90,20 +96,15 @@ public class GameSelectorPanel extends BorderPane
   }
 
   /**
-   * How much bigger than the main controls the window is with the panel on a side: the
-   * extra width, and the extra height. Worked out from the fixed sizes, so that the
-   * window can be placed without waiting for it to be laid out.
-   *
-   * @param controlsWidth the width of the main controls, which a panel below them may exceed
+   * The sizes the open games ask for: their width beside the controls, and their width and
+   * height below them. They stretch to whatever room the window gives beyond that.
    */
-  public static Dimension2D extent(GameSelectorSide side, boolean isExpanded, double controlsWidth)
+  public void setContentSize(double newSideWidth, double newBottomWidth, double newBottomHeight)
   {
-    if (side == GameSelectorSide.BOTTOM)
-    {
-      return new Dimension2D(isExpanded ? Math.max(0, CONTENT_WIDTH - controlsWidth) : 0,
-          HANDLE_THICKNESS + (isExpanded ? BOTTOM_CONTENT_HEIGHT : 0));
-    }
-    return new Dimension2D(HANDLE_THICKNESS + (isExpanded ? CONTENT_WIDTH : 0), 0);
+    sideWidth = newSideWidth;
+    bottomWidth = newBottomWidth;
+    bottomHeight = newBottomHeight;
+    applySizes();
   }
 
   public GameSelectorSide getSide()
@@ -129,42 +130,57 @@ public class GameSelectorPanel extends BorderPane
 
     if (side == GameSelectorSide.BOTTOM)
     {
-      // A strip across the top. It asks for no width, so a collapsed panel doesn't widen the window.
-      size(handle, 0, Double.MAX_VALUE, HANDLE_THICKNESS, HANDLE_THICKNESS);
-      // The window has no height to spare below the controls, so the panel asks for its own
-      size(content, CONTENT_WIDTH, Double.MAX_VALUE, BOTTOM_CONTENT_HEIGHT, BOTTOM_CONTENT_HEIGHT);
-      setMinHeight(Region.USE_COMPUTED_SIZE);
-      setPrefHeight(Region.USE_COMPUTED_SIZE);
       setTop(handle);
+    }
+    else if (side == GameSelectorSide.LEFT)
+    {
+      setRight(handle);
     }
     else
     {
-      size(handle, HANDLE_THICKNESS, HANDLE_THICKNESS, 0, Double.MAX_VALUE);
-      // The panel takes the height of the window instead of asking for its own
-      size(content, CONTENT_WIDTH, CONTENT_WIDTH, 0, Double.MAX_VALUE);
-      setMinHeight(0);
-      setPrefHeight(0);
-      if (side == GameSelectorSide.LEFT)
-      {
-        setRight(handle);
-      }
-      else
-      {
-        setLeft(handle);
-      }
+      setLeft(handle);
     }
     setCenter(content);
+    applySizes();
   }
 
-  /** Sets a node's width (also its minimum) and height (also its minimum), and how far each may stretch. */
-  private static void size(Region node, double width, double maxWidth, double height, double maxHeight)
+  private void applySizes()
   {
-    node.setMinWidth(width);
-    node.setPrefWidth(width);
-    node.setMaxWidth(maxWidth);
-    node.setMinHeight(height);
-    node.setPrefHeight(height);
-    node.setMaxHeight(maxHeight);
+    if (side == GameSelectorSide.BOTTOM)
+    {
+      // A strip across the top. It asks for no width, so a collapsed panel doesn't widen the window.
+      width(handle, 0, 0, Double.MAX_VALUE);
+      height(handle, HANDLE_THICKNESS, HANDLE_THICKNESS, HANDLE_THICKNESS);
+      // The window has no height to spare below the controls, so the panel asks for its own
+      width(content, MIN_CONTENT_WIDTH, bottomWidth, Double.MAX_VALUE);
+      height(content, MIN_CONTENT_HEIGHT, bottomHeight, Double.MAX_VALUE);
+      setMinHeight(Region.USE_COMPUTED_SIZE);
+      setPrefHeight(Region.USE_COMPUTED_SIZE);
+    }
+    else
+    {
+      width(handle, HANDLE_THICKNESS, HANDLE_THICKNESS, HANDLE_THICKNESS);
+      height(handle, 0, 0, Double.MAX_VALUE);
+      // The panel takes the height of the window instead of asking for its own
+      width(content, MIN_CONTENT_WIDTH, sideWidth, Double.MAX_VALUE);
+      height(content, 0, 0, Double.MAX_VALUE);
+      setMinHeight(0);
+      setPrefHeight(0);
+    }
+  }
+
+  private static void width(Region node, double min, double pref, double max)
+  {
+    node.setMinWidth(min);
+    node.setPrefWidth(pref);
+    node.setMaxWidth(max);
+  }
+
+  private static void height(Region node, double min, double pref, double max)
+  {
+    node.setMinHeight(min);
+    node.setPrefHeight(pref);
+    node.setMaxHeight(max);
   }
 
   /**
