@@ -16,6 +16,7 @@ public enum VideoCaptureProcessorProperty
   GAME_SELECTOR_SIDE_PROPERTY("GameSelectorSide"),
   STEAM_GRID_DB_KEY_PROPERTY("SteamGridDbKey"),
   THEME_PROPERTY("Theme"),
+  SEGMENT_SECONDS_PROPERTY("ClipSegmentSeconds"),
   // The sizes of the main window's parts (see MainWindowSize), and whether it was left maximized
   WINDOW_WIDTH_PROPERTY("WindowWidth"),
   WINDOW_HEIGHT_PROPERTY("WindowHeight"),

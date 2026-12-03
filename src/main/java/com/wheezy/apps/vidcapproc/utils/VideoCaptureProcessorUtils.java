@@ -4,6 +4,9 @@ import java.io.File;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -63,7 +66,7 @@ public class VideoCaptureProcessorUtils
     }
 
     File captureDir = new File(captureLocation);
-    File newFile = captureDir.isDirectory() ? FileUtility.findNewestFileInDirectory(captureLocation) : null;
+    File newFile = findNewestCapture(captureDir);
     if (newFile == null)
     {
       AlertDialog.displayErrorDialog("File Save Error", "Error During File Save",
@@ -77,6 +80,7 @@ public class VideoCaptureProcessorUtils
     String newName = CaptureNaming.buildName(selectedGameLabel(), filenameLabel, captureName);
     FileMoveTask task = new FileMoveTask(captureName, newName, captureDir, destinationFor(props, new File(destLocation)),
         new File(ClipMarker.CLIPS_DIRECTORY));
+    task.setSegmentSeconds(props.getSegmentSeconds());
 
     task.setOnSucceeded(event ->
     {
@@ -84,6 +88,10 @@ public class VideoCaptureProcessorUtils
       if (result.succeeded())
       {
         recordUse(game);
+        if (result.projectProblem() != null)
+        {
+          reportProjectProblems(List.of(result.projectProblem()));
+        }
       }
       else
       {
@@ -197,6 +205,7 @@ public class VideoCaptureProcessorUtils
 
     Game game = GameSelection.getInstance().getSelectedGame();
     FileCleanupTask task = new FileCleanupTask(captureDir, marksDir, saveDir, selectedGameLabel());
+    task.setSegmentSeconds(props.getSegmentSeconds());
 
     task.setOnSucceeded(event ->
     {
@@ -217,6 +226,10 @@ public class VideoCaptureProcessorUtils
             result.undeletedFiles() + " files could not be deleted from the capture directory.",
             "They may still be open in your recording software.");
       }
+      if (!result.projectProblems().isEmpty())
+      {
+        reportProjectProblems(result.projectProblems());
+      }
     });
     task.setOnFailed(event ->
     {
@@ -228,6 +241,34 @@ public class VideoCaptureProcessorUtils
 
     new Thread(task, "file-cleanup").start();
     return task;
+  }
+
+  /**
+   * The newest file in the capture directory, which is the capture being recorded or just recorded. What LosslessCut
+   * leaves behind is passed over, as working on an older capture there makes newer files that are not captures: its
+   * project files, and exports, which are named after their video with more following a dash.
+   *
+   * @return the file, or null if there is none or no such directory
+   */
+  static File findNewestCapture(File captureDir)
+  {
+    File[] files = captureDir.listFiles(new FileOnlyListFilter());
+    if (files == null)
+    {
+      return null;
+    }
+    List<String> exportPrefixes = Arrays.stream(files).filter(LosslessCutProject::isVideo)
+        .map(video -> FileUtility.getFilename(video, false) + "-").toList();
+    return Arrays.stream(files)
+        .filter(file -> !LosslessCutProject.isProjectFile(file)
+            && exportPrefixes.stream().noneMatch(file.getName()::startsWith))
+        .max(Comparator.comparingLong(File::lastModified)).orElse(null);
+  }
+
+  private static void reportProjectProblems(List<String> problems)
+  {
+    AlertDialog.displayAlertDialog(AlertType.WARNING, "LosslessCut Project Not Written",
+        "The files were saved, but a LosslessCut project file could not be written.", String.join("\n", problems));
   }
 
   /**
@@ -293,7 +334,7 @@ public class VideoCaptureProcessorUtils
     }
 
     File captureDir = new File(captureLocation);
-    File captureFile = captureDir.isDirectory() ? FileUtility.findNewestFileInDirectory(captureLocation) : null;
+    File captureFile = findNewestCapture(captureDir);
     if (captureFile == null)
     {
       AlertDialog.displayAlertDialog(AlertType.WARNING, "Capture Directory is Empty", "Clip Mark Error",

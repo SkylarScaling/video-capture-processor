@@ -3,6 +3,7 @@ package com.wheezy.apps.vidcapproc.utils.file.properties;
 import com.wheezy.apps.vidcapproc.ui.Theme;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorSide;
 import com.wheezy.apps.vidcapproc.utils.CaptureNameFormat;
+import com.wheezy.apps.vidcapproc.utils.LosslessCutProject;
 import com.wheezy.utils.file.properties.PropertiesUtility;
 
 public class VideoCaptureProcessorProperties extends PropertiesUtility
@@ -37,6 +38,24 @@ public class VideoCaptureProcessorProperties extends PropertiesUtility
   public boolean isGameFolders()
   {
     return Boolean.parseBoolean(getProperty(VideoCaptureProcessorProperty.GAME_FOLDERS_PROPERTY));
+  }
+
+  /** The longest a LosslessCut segment can be set to: an hour. */
+  public static final int MAX_SEGMENT_SECONDS = 3600;
+
+  /** How long each segment of a LosslessCut project is, in seconds. 30 until chosen. */
+  public int getSegmentSeconds()
+  {
+    String value = getProperty(VideoCaptureProcessorProperty.SEGMENT_SECONDS_PROPERTY);
+    try
+    {
+      return value == null ? LosslessCutProject.DEFAULT_SEGMENT_SECONDS
+          : Math.clamp(Integer.parseInt(value.strip()), 1, MAX_SEGMENT_SECONDS);
+    }
+    catch (NumberFormatException e)
+    {
+      return LosslessCutProject.DEFAULT_SEGMENT_SECONDS;
+    }
   }
 
   /** Which side of the window the game selector opens on. The right until chosen. */

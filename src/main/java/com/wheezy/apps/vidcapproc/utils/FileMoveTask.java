@@ -4,7 +4,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -26,8 +28,16 @@ public class FileMoveTask extends Task<FileMoveTask.Result>
   private static final Logger logger = Logger.getLogger(FileMoveTask.class.getName());
   private static final String CLIPS_FILE_EXTENSION = ClipMarker.CLIPS_FILE_EXTENSION;
 
-  public record Result(FileUtilityReturnCode code, String detail)
+  /**
+   * @param projectProblem why the LosslessCut project of a successful move could not be written, or null
+   */
+  public record Result(FileUtilityReturnCode code, String detail, String projectProblem)
   {
+    public Result(FileUtilityReturnCode code, String detail)
+    {
+      this(code, detail, null);
+    }
+
     public boolean succeeded()
     {
       return code == FileUtilityReturnCode.SUCCESS;
@@ -46,6 +56,7 @@ public class FileMoveTask extends Task<FileMoveTask.Result>
   private final File captureDir;
   private final File destDir;
   private final File clipsDir;
+  private int segmentSeconds = LosslessCutProject.DEFAULT_SEGMENT_SECONDS;
 
   /** Moves the capture without renaming it. See the other constructor. */
   public FileMoveTask(String filename, File captureDir, File destDir, File clipsDir)
@@ -69,17 +80,54 @@ public class FileMoveTask extends Task<FileMoveTask.Result>
     this.clipsDir = clipsDir;
   }
 
+  /** How long the segments of the LosslessCut project are. Set before starting the task. */
+  public void setSegmentSeconds(int seconds)
+  {
+    segmentSeconds = seconds;
+  }
+
   @Override
   protected Result call() throws Exception
   {
     updateMessage("Moving " + filename + "...");
 
+    boolean hasMarks = clipsDir != null && new File(clipsDir, filename + CLIPS_FILE_EXTENSION).isFile();
     Result result = moveCapture(filename, newFilename, captureDir, destDir, clipsDir, this::updateProgress);
     if (result.succeeded())
     {
       updateMessage("Moved " + newFilename);
+      if (hasMarks)
+      {
+        result = new Result(result.code(), result.detail(), writeProject(destDir, newFilename, segmentSeconds));
+      }
     }
     return result;
+  }
+
+  /**
+   * Writes the LosslessCut project of a capture that has just been saved with its marks. The capture is saved either
+   * way, so a problem is only reported.
+   *
+   * @return what went wrong, or null
+   */
+  static String writeProject(File directory, String captureName, int segmentSeconds)
+  {
+    File marksFile = new File(directory, captureName + CLIPS_FILE_EXTENSION);
+    try
+    {
+      LosslessCutProject.Creation creation =
+          LosslessCutProject.create(directory, captureName, marksFile, segmentSeconds);
+      if (creation != LosslessCutProject.Creation.CREATED)
+      {
+        logger.info("No LosslessCut project written for " + captureName + ": " + creation);
+      }
+      return null;
+    }
+    catch (IOException e)
+    {
+      logger.log(Level.WARNING, "Unable to write the LosslessCut project for " + captureName, e);
+      return captureName + ": " + e.getMessage();
+    }
   }
 
   /** Moves one file into a directory under a new name. Replaceable so tests can make a move fail. */
@@ -101,7 +149,8 @@ public class FileMoveTask extends Task<FileMoveTask.Result>
 
   /**
    * Moves every file in captureDir whose name starts with {@code filename}, plus
-   * the capture's .clips mark file, into destDir as {@code newFilename}.
+   * the capture's .clips mark file, into destDir, with {@code newFilename} in place of
+   * that start.
    * <p>
    * A missing destDir is created. Nothing is moved if a file with a new name is already
    * in destDir. If a move fails part way, the files already moved are put back, and the
@@ -152,8 +201,9 @@ public class FileMoveTask extends Task<FileMoveTask.Result>
     List<Step> steps = new ArrayList<>();
     for (File srcFile : captureFiles)
     {
-      // Keep each file's own extension; only the name part changes
-      steps.add(new Step(srcFile, newFilename + FileUtility.getFileExtension(srcFile, true)));
+      // Only the capture's name changes. What follows it is kept, which is more than the extension for a file made
+      // from the capture, such as a LosslessCut export or project, so that no two files get the same name.
+      steps.add(new Step(srcFile, newFilename + srcFile.getName().substring(filename.length())));
     }
     File clipsFile = clipsDir == null ? null : new File(clipsDir, filename + CLIPS_FILE_EXTENSION);
     if (clipsFile != null && clipsFile.exists())
@@ -167,8 +217,15 @@ public class FileMoveTask extends Task<FileMoveTask.Result>
     }
 
     // Better to refuse up front than to fail half way through
+    Set<String> newNames = new HashSet<>();
     for (Step step : steps)
     {
+      if (!newNames.add(step.newName()))
+      {
+        // Moving both could replace one with the other
+        logger.warning("Not moving " + filename + ": two files would be named " + step.newName());
+        return new Result(FileUtilityReturnCode.FILE_MOVE_ERROR, "Two files would be named " + step.newName());
+      }
       File target = new File(destDir, step.newName());
       if (target.exists() && !isSameFile(target, step.source()))
       {
@@ -219,7 +276,34 @@ public class FileMoveTask extends Task<FileMoveTask.Result>
       throw note.isEmpty() ? e : new IOException(e.getMessage() + note, e);
     }
 
+    renameProjectMedia(steps, filename, newFilename, destDir);
     return new Result(FileUtilityReturnCode.SUCCESS, newFilename);
+  }
+
+  /** A LosslessCut project that moved with the capture names its video, which may have been renamed. */
+  private static void renameProjectMedia(List<Step> steps, String filename, String newFilename, File destDir)
+  {
+    if (filename.equals(newFilename))
+    {
+      return;
+    }
+    for (Step step : steps)
+    {
+      File project = new File(destDir, step.newName());
+      if (!LosslessCutProject.isProjectFile(project))
+      {
+        continue;
+      }
+      try
+      {
+        LosslessCutProject.renameMedia(project, filename, newFilename);
+      }
+      catch (IOException e)
+      {
+        // LosslessCut finds the project by its name, so this is not worth failing the move over
+        logger.log(Level.WARNING, "Unable to update " + project, e);
+      }
+    }
   }
 
   private static boolean isSameFile(File a, File b) throws IOException

@@ -10,6 +10,8 @@ import java.util.logging.Logger;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import com.wheezy.apps.vidcapproc.ui.Theme;
 import com.wheezy.apps.vidcapproc.utils.CaptureNameFormat;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperties;
@@ -51,6 +53,8 @@ public class VideoCaptureProcessorSettingsController extends FXMLController
   private PasswordField steamGridDbKeyField;
   @FXML
   private ComboBox<Theme> themeComboBox;
+  @FXML
+  private Spinner<Integer> segmentSecondsSpinner;
 
   @Override
   public void initialize(URL location, ResourceBundle resources)
@@ -67,6 +71,22 @@ public class VideoCaptureProcessorSettingsController extends FXMLController
     steamGridDbKeyField.setText(propertiesInstance.getSteamGridDbKey());
     themeComboBox.getItems().setAll(Theme.values());
     themeComboBox.setValue(propertiesInstance.getTheme());
+    segmentSecondsSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1,
+        VideoCaptureProcessorProperties.MAX_SEGMENT_SECONDS, propertiesInstance.getSegmentSeconds()));
+  }
+
+  /** The number of seconds in the box, including one typed and not yet entered. Nonsense there is dropped. */
+  private int segmentSeconds()
+  {
+    try
+    {
+      segmentSecondsSpinner.commitValue();
+    }
+    catch (NumberFormatException e)
+    {
+      segmentSecondsSpinner.cancelEdit();
+    }
+    return segmentSecondsSpinner.getValue();
   }
 
   @FXML
@@ -178,6 +198,9 @@ public class VideoCaptureProcessorSettingsController extends FXMLController
 
     propertiesInstance.setProperty(VideoCaptureProcessorProperty.STEAM_GRID_DB_KEY_PROPERTY,
         textOf(steamGridDbKeyField).strip());
+
+    propertiesInstance.setProperty(VideoCaptureProcessorProperty.SEGMENT_SECONDS_PROPERTY,
+        Integer.toString(segmentSeconds()));
 
     Theme theme = themeComboBox.getValue();
     propertiesInstance.setProperty(VideoCaptureProcessorProperty.THEME_PROPERTY,
