@@ -4,6 +4,9 @@ import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
 import javafx.scene.Scene;
+import javafx.scene.layout.HeaderBar;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.stage.Window;
 
 /**
@@ -75,6 +78,11 @@ public final class Themes
     if (scene != null)
     {
       apply(scene, isDark());
+    }
+    // So do the buttons of a title bar the app draws itself
+    if (window instanceof Stage stage && stage.getStyle() == StageStyle.EXTENDED)
+    {
+      HeaderBar.setSystemColorScheme(stage, isDark() ? ColorScheme.DARK : ColorScheme.LIGHT);
     }
   }
 

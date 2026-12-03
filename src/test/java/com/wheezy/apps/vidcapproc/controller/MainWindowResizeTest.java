@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.After;
@@ -18,10 +19,13 @@ import com.wheezy.apps.vidcapproc.FxTestSupport.AppData;
 import com.wheezy.apps.vidcapproc.ui.VideoCaptureProcessorResources;
 import com.wheezy.apps.vidcapproc.ui.components.VideoCaptureProcessorStage;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorPanel;
+import com.wheezy.apps.vidcapproc.ui.elements.MainWindowHeader;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperties;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperty;
 
 import javafx.geometry.Rectangle2D;
+import javafx.scene.control.MenuBar;
+import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.Region;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -237,6 +241,68 @@ public class MainWindowResizeTest
 
     assertEquals(width + 430, stage.getWidth(), 2);
     assertEquals(256, region("mainControls").getWidth(), 1);
+  }
+
+  @Test
+  public void aShorterTitleBarShortensTheWindowAndNothingElse() throws Exception
+  {
+    show(Map.of());
+    Thread.sleep(500); // until the window has looked at which screen it opened on
+    resize(60, 40);
+    double height = stage.getHeight();
+    double controls = region("mainControls").getHeight();
+    VideoCaptureProcessorController controller = (VideoCaptureProcessorController) ((VideoCaptureProcessorStage) stage)
+        .getController();
+    boolean wasCompact = ((MainWindowHeader) region("header")).isCompact();
+    double difference = MainWindowHeader.HEIGHT - MainWindowHeader.COMPACT_HEIGHT;
+
+    onFxThread(() -> controller.setCompactHeader(!wasCompact));
+    settle();
+
+    assertEquals(height + (wasCompact ? difference : -difference), stage.getHeight(), 2);
+    assertEquals(controls, region("mainControls").getHeight(), 1);
+
+    onFxThread(() -> controller.setCompactHeader(wasCompact));
+    settle();
+
+    assertEquals(height, stage.getHeight(), 2);
+    assertEquals(controls, region("mainControls").getHeight(), 1);
+  }
+
+  @Test
+  public void theTitleBarSuitsTheScreenTheWindowIsMovedTo() throws Exception
+  {
+    show(Map.of());
+    List<Screen> screens = onFxThread(() -> List.copyOf(Screen.getScreens()));
+
+    for (Screen screen : screens)
+    {
+      onFxThread(() ->
+      {
+        stage.setX(screen.getVisualBounds().getMinX() + 100);
+        stage.setY(screen.getVisualBounds().getMinY() + 40);
+      });
+      Thread.sleep(900); // for the window to stop moving, and any change of scaling to pass
+      settle();
+
+      boolean isLow = onFxThread(() -> MainWindowHeader.isLowResolution(screen));
+      assertEquals(screen.toString(), isLow ? MainWindowHeader.COMPACT_HEIGHT : MainWindowHeader.HEIGHT,
+          region("header").getHeight(), 1);
+      assertEquals(screen.toString(), 245, region("mainBody").getHeight(), 1);
+    }
+  }
+
+  @Test
+  public void theTitleBarNeverWidensTheWindow() throws Exception
+  {
+    show(Map.of(VideoCaptureProcessorProperty.GAME_SELECTOR_SIDE_PROPERTY, "BOTTOM"));
+
+    assertEquals(256, region("mainBody").getWidth(), 1);
+    MenuBar menus = ((MainWindowHeader) region("header")).getMenuBar();
+    double menusEnd = onFxThread(() -> menus.localToScene(menus.getBoundsInLocal()).getMaxX());
+    double buttons = onFxThread(() -> HeaderBar.getRightSystemInset(stage).getWidth());
+    assertTrue("menus end at " + menusEnd + ", buttons take " + buttons,
+        menusEnd <= stage.getScene().getWidth() - buttons);
   }
 
   @Test

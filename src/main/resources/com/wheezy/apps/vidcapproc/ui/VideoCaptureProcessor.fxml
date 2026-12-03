@@ -5,6 +5,7 @@
 <?import javafx.scene.control.Menu?>
 <?import javafx.scene.control.MenuBar?>
 <?import javafx.scene.control.MenuItem?>
+<?import com.wheezy.apps.vidcapproc.ui.elements.MainWindowHeader?>
 <?import javafx.scene.control.RadioMenuItem?>
 <?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.input.KeyCodeCombination?>
@@ -25,6 +26,8 @@
 
 <VBox styleClass="app-surface" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/16" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.wheezy.apps.vidcapproc.controller.VideoCaptureProcessorController">
 	<children>
+<MainWindowHeader fx:id="header">
+<menuBar>
 <MenuBar fx:id="menuBar">
 	<menus>
 		<Menu mnemonicParsing="true" text="_File">
@@ -80,6 +83,8 @@
 		</Menu>
 	</menus>
 </MenuBar>
+</menuBar>
+</MainWindowHeader>
 <BorderPane fx:id="mainBody" stylesheets="@main-window.css" styleClass="app-surface">
 <center>
 <AnchorPane fx:id="mainControls" minHeight="245.0" minWidth="256.0" prefHeight="245.0" prefWidth="256.0" styleClass="app-surface">

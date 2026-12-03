@@ -93,3 +93,12 @@
 .mark-time { -fx-font-size: 14; }
 .list-cell:filled:selected .muted-text { -fx-text-fill: -fx-selection-bar-text; }
 .list-cell:filled:selected .entry-name { -fx-text-fill: -fx-selection-bar-text; }
+
+/* The main window's title bar, which holds its menu bar */
+.app-header { -fx-background-color: -app-handle; }
+.app-header .menu-bar { -fx-background-color: transparent; -fx-padding: 0; }
+.app-header .menu-bar > .container > .menu-button { -fx-padding: 7 8 7 8; }
+.app-header.compact .menu-bar { -fx-font-size: 11; }
+.app-header.compact .menu-bar > .container > .menu-button { -fx-padding: 3 6 3 6; }
+.app-header.compact .header-title { -fx-font-size: 11; }
+.header-title { -fx-padding: 0 6 0 8; }
