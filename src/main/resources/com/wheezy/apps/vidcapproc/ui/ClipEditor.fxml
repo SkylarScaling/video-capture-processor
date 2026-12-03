@@ -50,6 +50,7 @@
 			</padding>
 			<Button fx:id="refreshButton" onAction="#refresh" text="Refresh" />
 			<Label fx:id="statusLabel" maxWidth="Infinity" minWidth="0.0" HBox.hgrow="ALWAYS" />
+			<Button fx:id="projectButton" onAction="#createProject" text="Create LosslessCut Project" />
 			<Button fx:id="saveButton" defaultButton="true" onAction="#save" text="Save" />
 			<Button fx:id="closeButton" cancelButton="true" onAction="#requestClose" text="Close" />
 		</HBox>

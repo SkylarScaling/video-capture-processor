@@ -19,6 +19,7 @@ import com.wheezy.apps.vidcapproc.ui.GameIcons;
 import com.wheezy.apps.vidcapproc.utils.ClipMarker;
 import com.wheezy.apps.vidcapproc.utils.ClipsFile;
 import com.wheezy.apps.vidcapproc.utils.ClipsLibrary;
+import com.wheezy.apps.vidcapproc.utils.LosslessCutProject;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperties;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperty;
 import com.wheezy.components.FXMLController;
@@ -77,8 +78,11 @@ public class ClipEditorController extends FXMLController
   private Label statusLabel;
   @FXML
   private Button saveButton;
+  @FXML
+  private Button projectButton;
 
   private final BooleanProperty unsaved = new SimpleBooleanProperty();
+  private final BooleanProperty hasMarks = new SimpleBooleanProperty();
 
   private File waitingDir;
   private File keepersDir;
@@ -122,6 +126,7 @@ public class ClipEditorController extends FXMLController
   {
     super.initialize(location, resources);
     saveButton.disableProperty().bind(unsaved.not());
+    projectButton.disableProperty().bind(unsaved.or(hasMarks.not()));
     SplitPane.setResizableWithParent(fileList, false);
     fileList.setCellFactory(list -> new EntryCell());
     fileList.setPlaceholder(new Label("No clip marks found"));
@@ -163,6 +168,39 @@ public class ClipEditorController extends FXMLController
   void save(ActionEvent event)
   {
     saveShownFile();
+  }
+
+  /** Writes a LosslessCut project for the shown capture, for one saved without it. */
+  @FXML
+  void createProject(ActionEvent event)
+  {
+    if (shown.location() == ClipsLibrary.Location.WAITING)
+    {
+      showStatus("A project is written when this capture is saved", false);
+      return;
+    }
+    try
+    {
+      LosslessCutProject.Creation creation = LosslessCutProject.create(shown.file().getParentFile(),
+          shown.captureName(), shown.file(), segmentSeconds());
+      switch (creation)
+      {
+        case CREATED -> showStatus("Project created", false);
+        case ALREADY_EXISTS -> showStatus("It already has a project, left as it is", false);
+        case NO_VIDEO -> showStatus("No video beside the marks file", true);
+        case NO_MARKS -> showStatus("There are no marks", true);
+      }
+    }
+    catch (IOException e)
+    {
+      logger.log(Level.WARNING, "Unable to write a project for " + shown.file(), e);
+      showStatus("Project not created: " + e.getMessage(), true);
+    }
+  }
+
+  private static int segmentSeconds()
+  {
+    return VideoCaptureProcessorProperties.getInstance().getSegmentSeconds();
   }
 
   @FXML
@@ -230,6 +268,7 @@ public class ClipEditorController extends FXMLController
     labelFields.clear();
     markListBox.getChildren().clear();
     unsaved.set(false);
+    hasMarks.set(false);
     statusLabel.setText("");
     showHeading(entry);
     markScrollPane.setVvalue(0);
@@ -266,6 +305,7 @@ public class ClipEditorController extends FXMLController
     {
       addNote("This file has no marks.");
     }
+    hasMarks.set(contents.lines().stream().anyMatch(ClipsFile.Line::isMark));
   }
 
   private void showHeading(ClipsLibrary.Entry entry)
@@ -324,8 +364,10 @@ public class ClipEditorController extends FXMLController
     List<String> labels = labelFields.stream().map(field -> field == null ? "" : field.getText()).toList();
     try
     {
-      int lineCount = contents.lines().size();
+      List<ClipsFile.Line> before = contents.lines();
+      int lineCount = before.size();
       ClipsFile saved = contents.saveLabels(labels);
+      LosslessCutProject.Update project = updateProject(before, saved.lines());
       if (saved.lines().size() == lineCount)
       {
         contents = saved;
@@ -335,7 +377,18 @@ public class ClipEditorController extends FXMLController
       {
         show(shown); // marks were added while editing: show them too
       }
-      showStatus("Saved", false);
+      if (project == null)
+      {
+        showStatus("Saved, but not the LosslessCut project", true);
+      }
+      else if (project == LosslessCutProject.Update.LEFT_ALONE)
+      {
+        showStatus("Saved. LosslessCut project has other edits, left as is", false);
+      }
+      else
+      {
+        showStatus(project == LosslessCutProject.Update.UPDATED ? "Saved, project updated" : "Saved", false);
+      }
       return true;
     }
     catch (IOException e)
@@ -347,8 +400,29 @@ public class ClipEditorController extends FXMLController
     }
   }
 
+  /** @return what became of the shown capture's LosslessCut project, or null if updating it failed */
+  private LosslessCutProject.Update updateProject(List<ClipsFile.Line> before, List<ClipsFile.Line> after)
+  {
+    // A capture not saved yet has no video beside its marks, and any project is the user's own
+    if (shown.location() == ClipsLibrary.Location.WAITING)
+    {
+      return LosslessCutProject.Update.NO_PROJECT;
+    }
+    try
+    {
+      return LosslessCutProject.update(shown.file().getParentFile(), shown.captureName(), before, after,
+          segmentSeconds());
+    }
+    catch (IOException e)
+    {
+      logger.log(Level.WARNING, "Unable to update the project for " + shown.file(), e);
+      return null;
+    }
+  }
+
   private void showStatus(String text, boolean error)
   {
+    statusLabel.setTooltip(new Tooltip(text)); // in case the window is too narrow for it
     statusLabel.getStyleClass().removeAll("good-text", "error-text");
     statusLabel.getStyleClass().add(error ? "error-text" : "good-text");
     statusLabel.setText(text);

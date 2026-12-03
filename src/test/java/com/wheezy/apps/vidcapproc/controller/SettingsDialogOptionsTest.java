@@ -148,6 +148,37 @@ public class SettingsDialogOptionsTest
   }
 
   @Test
+  @SuppressWarnings("unchecked")
+  public void showsAndSavesTheSegmentLength() throws Exception
+  {
+    AppData data = FxTestSupport.useTemporaryAppData(temp.getRoot());
+    assertEquals(30, data.properties().getSegmentSeconds());
+    data.properties().setProperty("ClipSegmentSeconds", "nonsense");
+    assertEquals(30, data.properties().getSegmentSeconds());
+    data.properties().setProperty("ClipSegmentSeconds", "45");
+
+    FXMLLoader loader = loadDialog();
+    javafx.scene.control.Spinner<Integer> spinner = (javafx.scene.control.Spinner<Integer>) ((Parent) loader
+        .getRoot()).lookup("#segmentSecondsSpinner");
+    assertEquals(Integer.valueOf(45), spinner.getValue());
+
+    // Typed, and Save pressed without Enter
+    onFxThread(() ->
+    {
+      spinner.getEditor().setText("90");
+      ((VideoCaptureProcessorSettingsController) loader.getController()).applyToProperties();
+    });
+    assertEquals(90, data.properties().getSegmentSeconds());
+
+    onFxThread(() ->
+    {
+      spinner.getEditor().setText("lots");
+      ((VideoCaptureProcessorSettingsController) loader.getController()).applyToProperties();
+    });
+    assertEquals(90, data.properties().getSegmentSeconds());
+  }
+
+  @Test
   public void savesTheChoices() throws Exception
   {
     AppData data = FxTestSupport.useTemporaryAppData(temp.getRoot());

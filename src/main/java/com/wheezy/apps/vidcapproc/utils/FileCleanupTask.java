@@ -1,6 +1,8 @@
 package com.wheezy.apps.vidcapproc.utils;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.logging.Logger;
 
 import com.wheezy.utils.file.FileUtility;
@@ -29,8 +31,10 @@ public class FileCleanupTask extends Task<FileCleanupTask.Result>
    * @param deletedFiles    capture files deleted
    * @param undeletedFiles  capture files that could not be deleted (for example, still open in a recorder)
    * @param detail          what went wrong when {@code succeeded} is false
+   * @param projectProblems saved captures whose LosslessCut project could not be written, and why
    */
-  public record Result(boolean succeeded, int savedCaptures, int deletedFiles, int undeletedFiles, String detail)
+  public record Result(boolean succeeded, int savedCaptures, int deletedFiles, int undeletedFiles, String detail,
+      List<String> projectProblems)
   {
   }
 
@@ -38,6 +42,7 @@ public class FileCleanupTask extends Task<FileCleanupTask.Result>
   private final File marksDir;
   private final File saveDir;
   private final String gameLabel;
+  private int segmentSeconds = LosslessCutProject.DEFAULT_SEGMENT_SECONDS;
 
   /**
    * @param captureDir directory whose files are deleted
@@ -53,20 +58,28 @@ public class FileCleanupTask extends Task<FileCleanupTask.Result>
     this.gameLabel = gameLabel;
   }
 
+  /** How long the segments of saved captures' LosslessCut projects are. Set before starting the task. */
+  public void setSegmentSeconds(int seconds)
+  {
+    segmentSeconds = seconds;
+  }
+
   @Override
   protected Result call() throws Exception
   {
     updateMessage("Cleaning up files...");
 
     int saved = 0;
+    List<String> projectProblems = new ArrayList<>();
     if (saveDir != null)
     {
       File[] marks = marksDir.listFiles(new FileExtensionListFilter(ClipMarker.CLIPS_FILE_EXTENSION));
       for (File mark : marks == null ? new File[0] : marks)
       {
         String captureName = FileUtility.getFilename(mark, false);
-        FileMoveTask.Result result = FileMoveTask.moveCapture(captureName,
-            CaptureNaming.buildName(gameLabel, null, captureName), captureDir, saveDir, marksDir, null);
+        String savedName = CaptureNaming.buildName(gameLabel, null, captureName);
+        FileMoveTask.Result result =
+            FileMoveTask.moveCapture(captureName, savedName, captureDir, saveDir, marksDir, null);
 
         if (result.code() == FileUtilityReturnCode.FILE_DOES_NOT_EXIST)
         {
@@ -75,9 +88,15 @@ public class FileCleanupTask extends Task<FileCleanupTask.Result>
         if (!result.succeeded())
         {
           logger.warning("Cleanup stopped while saving clips: " + result.code().getMessage() + " " + result.detail());
-          return new Result(false, saved, 0, 0, result.code().getMessage() + " (" + result.detail() + ")");
+          return new Result(false, saved, 0, 0, result.code().getMessage() + " (" + result.detail() + ")",
+              projectProblems);
         }
         saved++;
+        String problem = FileMoveTask.writeProject(saveDir, savedName, segmentSeconds);
+        if (problem != null)
+        {
+          projectProblems.add(problem);
+        }
       }
     }
 
@@ -88,6 +107,6 @@ public class FileCleanupTask extends Task<FileCleanupTask.Result>
     FileUtility.deleteFilesWithExtension(marksDir, ClipMarker.CLIPS_FILE_EXTENSION);
 
     updateMessage("Cleanup complete");
-    return new Result(true, saved, total - undeleted, undeleted, "");
+    return new Result(true, saved, total - undeleted, undeleted, "", projectProblems);
   }
 }

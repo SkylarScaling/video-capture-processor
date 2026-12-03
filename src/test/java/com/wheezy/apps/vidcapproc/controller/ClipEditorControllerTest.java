@@ -166,6 +166,53 @@ public class ClipEditorControllerTest
   }
 
   @Test
+  public void createsAProjectForASavedCaptureAndKeepsItsLabelsInStep() throws Exception
+  {
+    File video = new File(keepers, "BF3_2024-05-18 20-00-00.mp4");
+    Files.writeString(video.toPath(), "video");
+    File project = new File(keepers, "BF3_2024-05-18 20-00-00-proj.llc");
+    Label status = onFxThread(() -> node("statusLabel"));
+
+    onFxThread(() ->
+    {
+      button("projectButton").fire();
+      assertEquals("Project created", status.getText());
+
+      field(1).setText("clutch");
+      assertTrue("save the labels first", button("projectButton").isDisabled());
+      button("saveButton").fire();
+      assertEquals("Saved, project updated", status.getText());
+    });
+    assertTrue(Files.readString(project.toPath()).contains("clutch"));
+
+    Files.writeString(project.toPath(), "mine");
+    onFxThread(() ->
+    {
+      button("projectButton").fire();
+      assertEquals("It already has a project, left as it is", status.getText());
+
+      field(1).setText("another");
+      button("saveButton").fire();
+      assertEquals("Saved. LosslessCut project has other edits, left as is", status.getText());
+    });
+    assertEquals("mine", Files.readString(project.toPath()));
+  }
+
+  @Test
+  public void aCaptureNotSavedYetGetsNoProject() throws Exception
+  {
+    onFxThread(() ->
+    {
+      fileList().getSelectionModel().select(1);
+      button("projectButton").fire();
+
+      Label status = node("statusLabel");
+      assertEquals("A project is written when this capture is saved", status.getText());
+      assertEquals("only the marks file", 1, waiting.list().length);
+    });
+  }
+
+  @Test
   public void saveWritesTheLabels() throws Exception
   {
     onFxThread(() ->
