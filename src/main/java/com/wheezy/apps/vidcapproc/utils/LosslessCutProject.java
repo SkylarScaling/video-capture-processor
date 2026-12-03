@@ -8,12 +8,16 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributeView;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,6 +37,9 @@ import com.google.gson.JsonParser;
  * user's own edits to the same file. So an existing project file is never overwritten, except that one still exactly
  * as this class wrote it follows later changes to the marks' labels.
  * <p>
+ * A new project file gets the dates of its marks file, and one that is rewritten keeps its own, so that projects sort by
+ * date beside the recordings they belong to.
+ * <p>
  * A segment ends at its mark, because a mark is usually pressed just after the moment, and starts the segment length
  * before it, or at the start of the video or the end of the previous segment if that is later.
  */
@@ -47,6 +54,8 @@ public final class LosslessCutProject
   /** In order of preference, for when a capture has more than one video, such as an MKV remuxed to MP4. */
   private static final List<String> VIDEO_EXTENSIONS =
       List.of("mp4", "mov", "m4v", "mkv", "webm", "ts", "m2ts", "flv", "avi", "wmv");
+
+  private static final Logger logger = Logger.getLogger(LosslessCutProject.class.getName());
 
   private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
@@ -141,6 +150,7 @@ public final class LosslessCutProject
     try
     {
       write(project.toPath(), render(video.get().getName(), lines, segmentSeconds), false);
+      copyDates(marksFile.toPath(), project.toPath());
     }
     catch (FileAlreadyExistsException e)
     {
@@ -200,7 +210,7 @@ public final class LosslessCutProject
         {
           return Update.UNCHANGED;
         }
-        write(project.toPath(), updated, true);
+        rewrite(project.toPath(), updated);
         return Update.UPDATED;
       }
     }
@@ -227,7 +237,7 @@ public final class LosslessCutProject
     }
     String renamed = newCaptureName.replace("\\", "\\\\").replace(quote, "\\" + quote)
         + value.substring(oldCaptureName.length());
-    write(project.toPath(), text.substring(0, matcher.end(2)) + renamed + text.substring(matcher.end() - 1), true);
+    rewrite(project.toPath(), text.substring(0, matcher.end(2)) + renamed + text.substring(matcher.end() - 1));
   }
 
   /**
@@ -271,6 +281,40 @@ public final class LosslessCutProject
       total = total * 60 + Long.parseLong(part);
     }
     return total;
+  }
+
+  /** Replaces a file's contents, keeping its dates. */
+  private static void rewrite(Path path, String contents) throws IOException
+  {
+    BasicFileAttributes before = Files.readAttributes(path, BasicFileAttributes.class);
+    write(path, contents, true);
+    setDates(path, before);
+  }
+
+  private static void copyDates(Path from, Path to)
+  {
+    try
+    {
+      setDates(to, Files.readAttributes(from, BasicFileAttributes.class));
+    }
+    catch (IOException e)
+    {
+      logger.log(Level.WARNING, "Unable to read the dates of " + from, e);
+    }
+  }
+
+  /** Gives a file the modified and created dates of another. The file is good without them, so a failure is logged. */
+  private static void setDates(Path path, BasicFileAttributes dates)
+  {
+    try
+    {
+      Files.getFileAttributeView(path, BasicFileAttributeView.class)
+          .setTimes(dates.lastModifiedTime(), null, dates.creationTime());
+    }
+    catch (IOException e)
+    {
+      logger.log(Level.WARNING, "Unable to set the dates of " + path, e);
+    }
   }
 
   /** Writes beside the file and then moves it into place, so a failure cannot leave it half written. */
