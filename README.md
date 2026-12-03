@@ -15,7 +15,7 @@ How to use it, with screenshots, is in the [user manual](docs/USER_MANUAL.md).
 
 ```
 mvn clean package
-java --enable-native-access=javafx.graphics -p "target/video-capture-processor-1.0-SNAPSHOT.jar;target/modules" -m com.wheezy.apps.vidcapproc/com.wheezy.apps.vidcapproc.VideoCaptureProcessor
+java --enable-native-access=javafx.graphics -p "target/video-capture-processor-1.0.jar;target/modules" -m com.wheezy.apps.vidcapproc/com.wheezy.apps.vidcapproc.VideoCaptureProcessor
 ```
 
 The app is a Java module (`module-info.java`) and runs on the **module path**, which is how JavaFX is supported. `mvn package` copies the runtime dependencies into `target/modules`, so run the command above from the project folder. The JavaFX jars copied there match the building system: Windows by default, Linux (x64 or ARM64) through profiles in `pom.xml`. On Linux, separate the two module path entries with `:` instead of `;`.
