@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A JavaFX (Java 25, JavaFX 27) desktop app that moves the newest game-capture video (and its matching `.clips` file) into a "keepers" or "clips" folder. It is a port of the Swing app in the sibling repo `../VideoCaptureProcessor`, which is the **feature reference**. Every Swing feature is ported; `FEATURE_PARITY.md` lists only ideas beyond it.
 
+`docs/USER_MANUAL.md` is the user manual, with screenshots in `docs/images/`; when a change alters what it describes or shows, update it in the same commit.
+
 `FEATURE_PARITY.md` is the checklist of Swing features (with IDs like A1, C2) and the place to record decisions to change a feature before porting it. When you finish or change a feature, tick or update its entry in the same commit.
 
 ## Commands
