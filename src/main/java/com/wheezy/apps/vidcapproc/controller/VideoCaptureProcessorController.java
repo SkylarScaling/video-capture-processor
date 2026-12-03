@@ -21,6 +21,7 @@ import com.wheezy.apps.vidcapproc.ui.components.VideoCaptureProcessorStage;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorButton;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorPanel;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorSide;
+import com.wheezy.apps.vidcapproc.ui.elements.MainWindowHeader;
 import com.wheezy.apps.vidcapproc.utils.FileCleanupTask;
 import com.wheezy.apps.vidcapproc.utils.FileMoveTask;
 import com.wheezy.apps.vidcapproc.utils.SaveActionType;
@@ -112,6 +113,9 @@ public class VideoCaptureProcessorController extends FXMLController
   private CheckMenuItem showGameSelectorMenuItem;
 
   @FXML
+  private MainWindowHeader header;
+
+  @FXML
   private BorderPane mainBody;
 
   @FXML
@@ -147,6 +151,9 @@ public class VideoCaptureProcessorController extends FXMLController
    */
   private final PauseTransition rescaling = new PauseTransition(Duration.millis(500));
 
+  /** Runs once the window has stopped moving, to look at which screen it ended up on. */
+  private final PauseTransition moving = new PauseTransition(Duration.millis(300));
+
   /** The selector changed while the window was maximized, so its normal size is out of date. */
   private boolean resizeWhenRestored;
 
@@ -163,6 +170,7 @@ public class VideoCaptureProcessorController extends FXMLController
     super.setStage(stage);
     if (stage != null)
     {
+      header.attach(stage); // before it is shown: this decides what kind of window it is
       stage.setOnCloseRequest(this::closeRequested);
       stage.addEventHandler(WindowEvent.WINDOW_SHOWN, event -> windowShown());
       stage.addEventHandler(WindowEvent.WINDOW_HIDING, event -> rememberSize());
@@ -335,15 +343,66 @@ public class VideoCaptureProcessorController extends FXMLController
     scene.getRoot().layout();
     shown = true;
 
+    header.setCompact(isOnLowResolutionScreen(header.isCompact()));
+    scene.getRoot().applyCss();
+    scene.getRoot().layout();
     fitToScreen();
     // Looked at afterwards, once the window knows whether it was maximized rather than resized
     scene.widthProperty().addListener((observable, oldWidth, newWidth) -> Platform.runLater(this::windowResized));
     scene.heightProperty().addListener((observable, oldHeight, newHeight) -> Platform.runLater(this::windowResized));
     rescaling.setOnFinished(event -> restoreSize());
     stage.outputScaleXProperty().addListener((observable, oldScale, newScale) -> rescaling.playFromStart());
+    moving.setOnFinished(event -> matchHeaderToScreen());
+    stage.xProperty().addListener((observable, oldX, newX) -> moving.playFromStart());
+    stage.yProperty().addListener((observable, oldY, newY) -> moving.playFromStart());
     if (Boolean.parseBoolean(propertiesInstance.getProperty(VideoCaptureProcessorProperty.WINDOW_MAXIMIZED_PROPERTY)))
     {
       stage.setMaximized(true);
+    }
+  }
+
+  /**
+   * @param otherwise the answer if the window is not on any screen
+   * @return whether the screen under the middle of the window is a low resolution one
+   */
+  private boolean isOnLowResolutionScreen(boolean otherwise)
+  {
+    Stage stage = getStage();
+    return Screen
+        .getScreensForRectangle(stage.getX() + stage.getWidth() / 2, stage.getY() + stage.getHeight() / 2, 1, 1)
+        .stream().findFirst().map(MainWindowHeader::isLowResolution).orElse(otherwise);
+  }
+
+  /** Gives the title bar the height that suits the screen the window is now on. */
+  private void matchHeaderToScreen()
+  {
+    Stage stage = getStage();
+    if (!stage.isShowing() || stage.isIconified())
+    {
+      return;
+    }
+    boolean isLow = isOnLowResolutionScreen(header.isCompact());
+    if (isLow != header.isCompact())
+    {
+      setCompactHeader(isLow);
+    }
+  }
+
+  /** Changes the height of the title bar, keeping everything under it the size it was. */
+  void setCompactHeader(boolean isCompact)
+  {
+    Stage stage = getStage();
+    windowResized(); // any resize so far was made with the old title bar
+    header.setCompact(isCompact);
+    stage.getScene().getRoot().applyCss();
+    stage.getScene().getRoot().layout();
+    if (stage.isMaximized() || resizeWhenRestored)
+    {
+      resizeWhenRestored = true;
+    }
+    else
+    {
+      setWindowSize();
     }
   }
 

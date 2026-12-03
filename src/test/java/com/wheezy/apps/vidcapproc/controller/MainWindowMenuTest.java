@@ -22,6 +22,7 @@ import com.wheezy.apps.vidcapproc.ui.Themes;
 import com.wheezy.apps.vidcapproc.ui.VideoCaptureProcessorResources;
 import com.wheezy.apps.vidcapproc.ui.components.VideoCaptureProcessorStage;
 import com.wheezy.apps.vidcapproc.ui.elements.GameSelectorPanel;
+import com.wheezy.apps.vidcapproc.ui.elements.MainWindowHeader;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperties;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperty;
 
@@ -36,6 +37,7 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 /** The main window's File and Games menus. */
 public class MainWindowMenuTest
@@ -110,14 +112,16 @@ public class MainWindowMenuTest
   }
 
   @Test
-  public void theMenuBarSitsAboveTheControlsAndTheSelector() throws Exception
+  public void theTitleBarWithTheMenusSitsAboveTheControlsAndTheSelector() throws Exception
   {
     FxTestSupport.useTemporaryAppData(temp.getRoot());
     Stage stage = showMainWindow();
 
     VBox root = (VBox) stage.getScene().getRoot();
     assertEquals(2, root.getChildren().size());
-    assertSame(menuBar(stage), root.getChildren().get(0));
+    MainWindowHeader header = (MainWindowHeader) root.getChildren().get(0);
+    assertSame(menuBar(stage), header.getMenuBar());
+    assertEquals(StageStyle.EXTENDED, stage.getStyle());
     BorderPane body = (BorderPane) root.getChildren().get(1);
     assertSame(stage.getScene().getRoot().lookup("#gameSelectorPanel"), body.getRight());
   }
