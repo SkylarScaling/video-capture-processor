@@ -70,7 +70,7 @@ The same directory also holds the rest of the app's data, all gitignored: `Saved
 
 ## Status
 
-The full checklist of what has and hasn't been ported from the Swing app is in [FEATURE_PARITY.md](FEATURE_PARITY.md). In short:
+Every feature of the Swing app has been ported. Ideas that haven't been built are in [FEATURE_REQUESTS.md](FEATURE_REQUESTS.md).
 
 Working:
 
@@ -96,7 +96,7 @@ Working:
 
 Known issues and gaps:
 
-- Every Swing feature is ported. Of the ideas that go beyond it (the E items in FEATURE_PARITY.md), E7 and E8 are not done and E5 (tags written into the video file) will not be done, with the reasons given there. Among the port's own ideas (the F items), a C++ OBS plugin (F7) is not done yet.
+- Game modes, a clip manager with video review and an OBS plugin are [feature requests](FEATURE_REQUESTS.md), not built. Tags written into the video file were decided against, for the reasons given there.
 
 ## Project layout
 
