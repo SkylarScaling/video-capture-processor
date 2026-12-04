@@ -112,3 +112,5 @@ src/main/resources/.../ui/                  FXML screens
 ## License
 
 Public domain. See [LICENSE](LICENSE).
+
+The libraries and Java runtime a packaged app contains keep their own licenses, listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). Both packaging scripts copy that file into the application folder.

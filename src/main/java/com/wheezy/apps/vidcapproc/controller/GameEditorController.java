@@ -124,7 +124,7 @@ public class GameEditorController extends FXMLController
     FileChooser chooser = new FileChooser();
     chooser.setTitle("Select Image for Game Icon");
     chooser.getExtensionFilters()
-        .add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
+        .add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.webp"));
     File start = VideoCaptureProcessorSettingsController
         .resolveInitialDirectory(null, props.getProperty(VideoCaptureProcessorProperty.FILE_CHOOSER_LOCATION_PROPERTY));
     if (start != null)

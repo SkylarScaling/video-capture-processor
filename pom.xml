@@ -42,6 +42,12 @@
 			<version>2.13.2</version>
 		</dependency>
 		<dependency>
+			<!-- Lets javax.imageio read WebP pictures chosen as game icons -->
+			<groupId>com.twelvemonkeys.imageio</groupId>
+			<artifactId>imageio-webp</artifactId>
+			<version>3.15.3</version>
+		</dependency>
+		<dependency>
 			<groupId>jakarta.xml.bind</groupId>
 			<artifactId>jakarta.xml.bind-api</artifactId>
 			<version>4.0.5</version>
@@ -138,6 +144,20 @@
 							<outputDirectory>${project.build.directory}/modules</outputDirectory>
 							<includeScope>runtime</includeScope>
 							<excludeGroupIds>org.openjfx</excludeGroupIds>
+						</configuration>
+					</execution>
+					<execution>
+						<!-- The picture decoders again, on their own, for the packaging scripts: they are
+						     not full modules, so jpackage cannot build them into the app's runtime -->
+						<id>copy-decoder-modules</id>
+						<phase>package</phase>
+						<goals>
+							<goal>copy-dependencies</goal>
+						</goals>
+						<configuration>
+							<outputDirectory>${project.build.directory}/decoders</outputDirectory>
+							<includeScope>runtime</includeScope>
+							<includeGroupIds>com.twelvemonkeys.imageio,com.twelvemonkeys.common</includeGroupIds>
 						</configuration>
 					</execution>
 					<execution>

@@ -191,7 +191,7 @@ To arrange games, use the **▲** and **▼** buttons, or click the **number** b
 - **Game Title:** required, and different from every other game's.
 - **Filename Label:** optional, added to the front of saved file names. Letters, numbers, dashes, underscores and periods only.
 - **Game Icon:** optional. A copy is kept at up to 256×256 pixels. For a sharp icon, pick a picture of at least 128×128 pixels, or 256×256 for the largest copy; a smaller one is not enlarged and can look soft. Icons added before this version were kept at 64×64, so choose the picture again to sharpen one. Choose one in any of these ways:
-  - **Browse...** picks an image file from your computer.
+  - **Browse...** picks an image file from your computer: PNG, JPEG, GIF, BMP or WebP.
   - **Search Online...** shows icons from [SteamGridDB](https://www.steamgriddb.com/).
   - **Find in Browser** opens a Google Images search in your browser. Save a picture, then choose it with **Browse...**.
 
