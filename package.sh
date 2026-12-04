@@ -122,8 +122,11 @@ JAVA_HOME=$java_home mvn "${maven_arguments[@]}"
 jars=(target/video-capture-processor-*.jar)
 [ ${#jars[@]} -eq 1 ] && [ -f "${jars[0]}" ] || fail "expected one application jar in target."
 
-# jaxb.runtime is only found as a service, so it has to be added by name
+# jaxb.runtime is only found as a service, so it has to be added by name.
+# The picture decoders are not full modules, so jpackage cannot build them into the
+# runtime: as its input they are copied into "app" and put on the class path.
 "$java_home/bin/jpackage" --type app-image --name "$name" --dest "$staging" \
+  --input "$project/target/decoders" \
   --module-path "$project/${jars[0]}:$project/target/modules" \
   --module "$module" \
   --add-modules org.glassfish.jaxb.runtime \
@@ -137,6 +140,8 @@ for item in bin lib; do
   rm -rf "${app_folder:?}/$item"
   cp -R "$staging/$name/$item" "$app_folder/$item"
 done
+# The licenses of what the app is built from travel with it
+cp -f "$project/THIRD-PARTY-NOTICES.txt" "$app_folder/"
 
 # The app reads and writes in the folder it is started from, so the launcher goes there first
 cat >"$launcher" <<EOF

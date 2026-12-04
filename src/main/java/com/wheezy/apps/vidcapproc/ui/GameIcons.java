@@ -1,11 +1,14 @@
 package com.wheezy.apps.vidcapproc.ui;
 
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import javax.imageio.ImageIO;
@@ -164,7 +167,31 @@ public final class GameIcons
     {
       return whole;
     }
-    return new Image(url, size, size, true, true);
+    Image scaled = new Image(url, size, size, true, true);
+    if (!scaled.isError())
+    {
+      return scaled;
+    }
+    // JavaFX 27 reads formats of its own through javax.imageio (WebP, with the decoder the
+    // app includes), but fails when asked to scale them. It can scale a PNG made from one.
+    byte[] png = asPng(file);
+    return png == null ? scaled : new Image(new ByteArrayInputStream(png), size, size, true, true);
+  }
+
+  /** The picture as the bytes of a PNG file, or null if javax.imageio cannot read it. */
+  private static byte[] asPng(File file)
+  {
+    try
+    {
+      BufferedImage picture = ImageIO.read(file);
+      ByteArrayOutputStream png = new ByteArrayOutputStream();
+      return picture != null && ImageIO.write(picture, "png", png) ? png.toByteArray() : null;
+    }
+    catch (IOException | RuntimeException e) // a damaged file can make a decoder throw either
+    {
+      logger.log(Level.WARNING, "Unable to decode " + file, e);
+      return null;
+    }
   }
 
   private static Image require(File file, Image image) throws IOException

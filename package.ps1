@@ -103,8 +103,11 @@ try {
     $jar = @(Get-ChildItem 'target\video-capture-processor-*.jar')
     if ($jar.Count -ne 1) { throw "Expected one application jar in target, found $($jar.Count)." }
 
-    # jaxb.runtime is only found as a service, so it has to be added by name
+    # jaxb.runtime is only found as a service, so it has to be added by name.
+    # The picture decoders are not full modules, so jpackage cannot build them into the
+    # runtime: as its input they are copied into "app" and put on the class path.
     & $jpackage --type app-image --name $name --dest $staging `
+        --input (Join-Path $PSScriptRoot 'target\decoders') `
         --module-path "$($jar[0].FullName);$(Join-Path $PSScriptRoot 'target\modules')" `
         --module $module `
         --add-modules org.glassfish.jaxb.runtime `
@@ -123,6 +126,8 @@ try {
         if (Test-Path $target) { Remove-Item -Recurse -Force $target }
         Copy-Item -Recurse -Force $source $target
     }
+    # The licenses of what the app is built from travel with it
+    Copy-Item -Force (Join-Path $PSScriptRoot 'THIRD-PARTY-NOTICES.txt') $appFolder
 }
 finally {
     $env:JAVA_HOME = $oldJavaHome

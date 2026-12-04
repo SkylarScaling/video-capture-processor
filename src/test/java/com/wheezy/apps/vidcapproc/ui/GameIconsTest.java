@@ -11,8 +11,14 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
+import java.util.function.BiConsumer;
 
 import javax.imageio.ImageIO;
 
@@ -195,6 +201,87 @@ public class GameIconsTest
 
     assertTrue(recorded, new File(recorded).getName().endsWith(".png"));
     assertNotEquals(".png", new File(recorded).getName());
+  }
+
+  /**
+   * A solid red lossless WebP file. Every colour channel has only one value, so the picture
+   * is described completely by its header, whatever its size.
+   */
+  private File redWebpOfSize(String name, int width, int height) throws IOException
+  {
+    BitSet bits = new BitSet();
+    int[] used = { 0 };
+    BiConsumer<Integer, Integer> write = (value, count) ->
+    {
+      for (int i = 0; i < count; i++)
+      {
+        bits.set(used[0]++, (value >> i & 1) != 0);
+      }
+    };
+    write.accept(width - 1, 14);
+    write.accept(height - 1, 14);
+    write.accept(0, 4); // no alpha, version 0
+    write.accept(0, 3); // no transforms, colour cache or extra code groups
+    for (int channelValue : new int[] { 0, 255, 0, 255 }) // green, red, blue, alpha
+    {
+      write.accept(0b101, 3); // a code of one symbol, written in 8 bits
+      write.accept(channelValue, 8);
+    }
+    write.accept(0b001, 4); // distances: a code of one symbol, 0, written in 1 bit
+
+    // Padded with zeros: the decoder reads ahead, and refuses a file too small to be believable
+    // for its dimensions
+    byte[] stream = Arrays.copyOf(bits.toByteArray(), 1024);
+    int length = 1 + stream.length;
+    int padded = length + length % 2;
+    ByteBuffer file = ByteBuffer.allocate(20 + padded).order(ByteOrder.LITTLE_ENDIAN);
+    file.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(12 + padded);
+    file.put("WEBPVP8L".getBytes(StandardCharsets.US_ASCII)).putInt(length);
+    file.put((byte) 0x2f).put(stream);
+
+    File result = temp.newFile(name);
+    Files.write(result.toPath(), file.array());
+    return result;
+  }
+
+  @Test
+  public void aWebpPictureIsReadEvenUnderAnotherFormatsName() throws Exception
+  {
+    for (String name : new String[] { "picture.webp", "renamed.jpeg" })
+    {
+      File source = redWebpOfSize(name, 400, 200);
+      File imagesDir = new File(temp.getRoot(), "images-" + name);
+
+      Image loaded = GameIcons.load(source.getAbsolutePath());
+      Image preview = GameIcons.loadScaled(source);
+      String recorded = GameIcons.saveIcon(source, "Web", List.of(), imagesDir);
+
+      assertEquals(name, 128.0, loaded.getWidth(), 0.5);
+      assertEquals(name, 64.0, preview.getHeight(), 0.5);
+      BufferedImage written = ImageIO.read(new File(recorded));
+      assertEquals(name, 256, written.getWidth());
+      assertEquals(name, 128, written.getHeight());
+      assertEquals(name, Color.RED.getRGB(), written.getRGB(100, 50));
+    }
+  }
+
+  @Test
+  public void aSmallWebpPictureIsNotEnlarged() throws Exception
+  {
+    Image loaded = GameIcons.load(redWebpOfSize("tiny.webp", 20, 10).getAbsolutePath());
+
+    assertEquals(20.0, loaded.getWidth(), 0.01);
+    assertEquals(10.0, loaded.getHeight(), 0.01);
+  }
+
+  @Test
+  public void aDamagedWebpFileFailsCleanly() throws Exception
+  {
+    File damaged = temp.newFile("damaged.webp");
+    Files.write(damaged.toPath(), "RIFF\u0010\0\0\0WEBPVP8L\u0004\0\0\0junk".getBytes(StandardCharsets.ISO_8859_1));
+
+    assertThrows(IOException.class, () -> GameIcons.loadScaled(damaged));
+    assertFalse(GameIcons.load(damaged.getAbsolutePath()).isError());
   }
 
   @Test
