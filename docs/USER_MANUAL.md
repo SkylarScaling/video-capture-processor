@@ -190,7 +190,7 @@ To arrange games, use the **▲** and **▼** buttons, or click the **number** b
 
 - **Game Title:** required, and different from every other game's.
 - **Filename Label:** optional, added to the front of saved file names. Letters, numbers, dashes, underscores and periods only.
-- **Game Icon:** optional. The picture is scaled to fit 64×64 pixels. Choose one in any of these ways:
+- **Game Icon:** optional. A copy is kept at up to 256×256 pixels. For a sharp icon, pick a picture of at least 128×128 pixels, or 256×256 for the largest copy; a smaller one is not enlarged and can look soft. Icons added before this version were kept at 64×64, so choose the picture again to sharpen one. Choose one in any of these ways:
   - **Browse...** picks an image file from your computer.
   - **Search Online...** shows icons from [SteamGridDB](https://www.steamgriddb.com/).
   - **Find in Browser** opens a Google Images search in your browser. Save a picture, then choose it with **Browse...**.
@@ -201,7 +201,7 @@ Online search needs a free API key. Make a SteamGridDB account, copy the key fro
 
 ![Picking an icon](images/icon-search.png)
 
-If several games match, choose the right one under **Matches**. Click an icon and press **Use This Icon**.
+If several games match, choose the right one under **Matches**. Hover over an icon to see its size. Click an icon and press **Use This Icon**.
 
 ## Editing clip labels
 

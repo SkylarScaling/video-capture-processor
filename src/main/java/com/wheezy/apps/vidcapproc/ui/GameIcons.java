@@ -16,14 +16,26 @@ import javafx.scene.image.Image;
 import javafx.scene.image.PixelReader;
 
 /**
- * Loads and stores game icons. Icons are shown at most {@value #ICON_SIZE} pixels
- * square, with the aspect ratio kept. A game whose icon file is missing or
- * unreadable (for example, because the drive it was on is gone) shows the bundled
- * default icon instead of failing.
+ * Loads and stores game icons, always keeping the aspect ratio. An icon is stored at up to
+ * {@value #STORED_SIZE} pixels square, and loaded with {@value #PIXELS_PER_UNIT} pixels for
+ * each unit it is shown at, so it stays sharp on a scaled display. Neither step enlarges a
+ * smaller picture, so a view must set its own fit size. A game whose icon file is missing or
+ * unreadable (for example, because the drive it was on is gone) shows the bundled default
+ * icon instead of failing.
  */
 public final class GameIcons
 {
+  /** The size icons are usually shown at, in JavaFX units (pixels at 100% display scaling). */
   public static final int ICON_SIZE = 64;
+
+  /** The largest an icon is stored, in pixels. */
+  public static final int STORED_SIZE = 256;
+
+  /**
+   * Enough for display scaling up to 200%, without shrinking so far while drawing (at 100%)
+   * that edges turn jagged.
+   */
+  public static final int PIXELS_PER_UNIT = 2;
 
   private static final Logger logger = Logger.getLogger(GameIcons.class.getName());
 
@@ -37,9 +49,16 @@ public final class GameIcons
     return new File("images").getAbsoluteFile();
   }
 
+  /** The game's icon, to be shown at {@value #ICON_SIZE} units. */
   public static Image load(Game game)
   {
-    return load(game == null ? null : game.getIconImageFilepath());
+    return load(game, ICON_SIZE);
+  }
+
+  /** The game's icon, to be shown at the given size in JavaFX units. */
+  public static Image load(Game game, double shownSize)
+  {
+    return load(game == null ? null : game.getIconImageFilepath(), shownSize);
   }
 
   /**
@@ -48,12 +67,17 @@ public final class GameIcons
    */
   public static Image load(String path)
   {
+    return load(path, ICON_SIZE);
+  }
+
+  private static Image load(String path, double shownSize)
+  {
     if (path != null && !path.isBlank())
     {
       File file = resolve(path);
       if (file.isFile())
       {
-        Image image = new Image(file.toURI().toString(), ICON_SIZE, ICON_SIZE, true, true);
+        Image image = readWithin(file, pixelsFor(shownSize));
         if (!image.isError())
         {
           return image;
@@ -66,28 +90,24 @@ public final class GameIcons
 
   public static Image defaultIcon()
   {
+    // 64 pixels square as bundled
     return new Image(GameIcons.class.getClassLoader().getResourceAsStream(
-        VideoCaptureProcessorResources.DEFAULT_GAME_ICON_PATH), ICON_SIZE, ICON_SIZE, true, true);
+        VideoCaptureProcessorResources.DEFAULT_GAME_ICON_PATH));
   }
 
   /**
-   * Reads an image file, scaled down to fit the icon size.
+   * Reads an image file for showing at {@value #ICON_SIZE} units.
    *
    * @throws IOException if the file is not an image this app can read
    */
   public static Image loadScaled(File file) throws IOException
   {
-    Image image = new Image(file.toURI().toString(), ICON_SIZE, ICON_SIZE, true, true);
-    if (image.isError())
-    {
-      throw new IOException("Unable to read the image " + file.getAbsolutePath(), image.getException());
-    }
-    return image;
+    return require(file, readWithin(file, pixelsFor(ICON_SIZE)));
   }
 
   /**
-   * Saves a chosen image as a game's icon: scaled to fit the icon size and stored as
-   * a PNG named after the game.
+   * Saves a chosen image as a game's icon: scaled down to fit {@value #STORED_SIZE} pixels
+   * if it is larger, and stored as a PNG named after the game.
    *
    * @param others every other game, so a file one of them uses is not overwritten; the game being
    *               edited should not be included, so it can replace its own icon
@@ -98,7 +118,7 @@ public final class GameIcons
   public static String saveIcon(File source, String title, Collection<Game> others, File imagesDir)
       throws IOException
   {
-    BufferedImage icon = toBufferedImage(loadScaled(source));
+    BufferedImage icon = toBufferedImage(require(source, readWithin(source, STORED_SIZE)));
 
     Files.createDirectories(imagesDir.toPath());
     String baseName = title.strip().replaceAll("[^A-Za-z0-9\\-_.]", "_");
@@ -124,6 +144,36 @@ public final class GameIcons
   static File resolve(String path)
   {
     return new File(path).getAbsoluteFile();
+  }
+
+  private static int pixelsFor(double shownSize)
+  {
+    return (int) Math.ceil(shownSize * PIXELS_PER_UNIT);
+  }
+
+  /**
+   * Reads an image, scaled down to fit a square of the given size if it is larger. The
+   * result reports its own errors, as any {@link Image} does.
+   */
+  private static Image readWithin(File file, int size)
+  {
+    String url = file.toURI().toString();
+    // Asking for a size always scales to it, up or down, so the picture's own size is needed first
+    Image whole = new Image(url);
+    if (whole.isError() || (whole.getWidth() <= size && whole.getHeight() <= size))
+    {
+      return whole;
+    }
+    return new Image(url, size, size, true, true);
+  }
+
+  private static Image require(File file, Image image) throws IOException
+  {
+    if (image.isError())
+    {
+      throw new IOException("Unable to read the image " + file.getAbsolutePath(), image.getException());
+    }
+    return image;
   }
 
   private static boolean usedByAnother(File target, Collection<Game> others) throws IOException

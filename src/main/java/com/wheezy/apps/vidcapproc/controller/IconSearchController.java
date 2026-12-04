@@ -8,6 +8,7 @@ import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import com.wheezy.apps.vidcapproc.ui.GameIcons;
 import com.wheezy.apps.vidcapproc.ui.VideoCaptureProcessorResources;
 import com.wheezy.apps.vidcapproc.ui.components.VideoCaptureProcessorStage;
 import com.wheezy.apps.vidcapproc.utils.SteamGridDb;
@@ -316,7 +317,8 @@ public class IconSearchController extends FXMLController
   private ToggleButton tileFor(Icon icon)
   {
     // Loaded in the background, scaled down as it arrives
-    ImageView picture = new ImageView(new Image(icon.url(), PICTURE_SIZE, PICTURE_SIZE, true, true, true));
+    double pixels = PICTURE_SIZE * GameIcons.PIXELS_PER_UNIT;
+    ImageView picture = new ImageView(new Image(icon.url(), pixels, pixels, true, true, true));
     picture.setFitWidth(PICTURE_SIZE);
     picture.setFitHeight(PICTURE_SIZE);
     picture.setPreserveRatio(true);
