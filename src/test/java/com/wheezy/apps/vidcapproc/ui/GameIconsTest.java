@@ -88,20 +88,50 @@ public class GameIconsTest
   }
 
   @Test
-  public void loadsAnIconScaledDownToFitKeepingTheAspectRatio() throws Exception
+  public void loadsAnIconWithTwoPixelsForEachUnitShownKeepingTheAspectRatio() throws Exception
   {
-    File wide = pngOfSize("wide.png", 200, 100);
+    File wide = pngOfSize("wide.png", 400, 200);
 
     Image loaded = GameIcons.load(wide.getAbsolutePath());
+    Image larger = GameIcons.load(gameWithIcon("Wide", wide.getAbsolutePath()), 74);
 
-    assertEquals(64.0, loaded.getWidth(), 0.5);
-    assertEquals(32.0, loaded.getHeight(), 0.5);
+    assertEquals(128.0, loaded.getWidth(), 0.5);
+    assertEquals(64.0, loaded.getHeight(), 0.5);
+    assertEquals(148.0, larger.getWidth(), 0.5);
+    assertEquals(74.0, larger.getHeight(), 0.5);
   }
 
   @Test
-  public void savingAnIconScalesItAndNamesItAfterTheGame() throws Exception
+  public void aSmallIconIsNeitherEnlargedWhenLoadedNorWhenSaved() throws Exception
   {
-    File source = pngOfSize("big.png", 300, 300);
+    File small = pngOfSize("small.png", 48, 32);
+    File imagesDir = new File(temp.getRoot(), "images");
+
+    Image loaded = GameIcons.load(small.getAbsolutePath());
+    String recorded = GameIcons.saveIcon(small, "Small", List.of(), imagesDir);
+
+    assertEquals(48.0, loaded.getWidth(), 0.01);
+    assertEquals(32.0, loaded.getHeight(), 0.01);
+    BufferedImage written = ImageIO.read(new File(recorded));
+    assertEquals(48, written.getWidth());
+    assertEquals(32, written.getHeight());
+  }
+
+  @Test
+  public void anIconBetweenTheShownAndStoredSizesIsSavedAsItIs() throws Exception
+  {
+    File source = pngOfSize("medium.png", 200, 200);
+    File imagesDir = new File(temp.getRoot(), "images");
+
+    String recorded = GameIcons.saveIcon(source, "Medium", List.of(), imagesDir);
+
+    assertEquals(200, ImageIO.read(new File(recorded)).getWidth());
+  }
+
+  @Test
+  public void savingALargeIconScalesItDownAndNamesItAfterTheGame() throws Exception
+  {
+    File source = pngOfSize("big.png", 600, 300);
     File imagesDir = new File(temp.getRoot(), "images");
 
     String recorded = GameIcons.saveIcon(source, "Battlefield 3", List.of(), imagesDir);
@@ -110,8 +140,8 @@ public class GameIconsTest
     assertTrue(saved.exists());
     assertEquals("outside the working directory, so the full path is recorded", saved.getAbsolutePath(), recorded);
     BufferedImage written = ImageIO.read(saved);
-    assertEquals(64, written.getWidth());
-    assertEquals(64, written.getHeight());
+    assertEquals(256, written.getWidth());
+    assertEquals(128, written.getHeight());
     assertTrue("the original is untouched", source.exists());
   }
 

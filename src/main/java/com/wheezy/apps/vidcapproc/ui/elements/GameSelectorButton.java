@@ -43,7 +43,7 @@ public class GameSelectorButton extends Button
   {
     this.game = game;
 
-    ImageView imageView = new ImageView(GameIcons.load(game));
+    ImageView imageView = new ImageView(GameIcons.load(game, GAME_BUTTON_WIDTH - 10));
     imageView.setFitHeight(GAME_BUTTON_HEIGHT - 10);
     imageView.setFitWidth(GAME_BUTTON_WIDTH - 10);
     imageView.setPreserveRatio(true);

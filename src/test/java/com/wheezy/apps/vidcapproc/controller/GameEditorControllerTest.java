@@ -195,7 +195,7 @@ public class GameEditorControllerTest
     Game added = catalog.getGames().get(0);
     assertEquals(new File(imagesDir, "Battlefield_3.png").getAbsolutePath(), added.getIconImageFilepath());
     BufferedImage stored = ImageIO.read(new File(added.getIconImageFilepath()));
-    assertEquals(64, stored.getWidth());
+    assertEquals("small enough to be stored as it is", 120, stored.getWidth());
   }
 
   @Test
