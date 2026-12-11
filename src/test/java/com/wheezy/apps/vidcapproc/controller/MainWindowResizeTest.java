@@ -306,6 +306,18 @@ public class MainWindowResizeTest
   }
 
   @Test
+  public void aWindowReachingIntoTheNextMonitorStaysOnTheOneItMostlyCovers()
+  {
+    Rectangle2D center = new Rectangle2D(0, 0, 1920, 1080);
+    Rectangle2D left = new Rectangle2D(-1920, 0, 1920, 1080);
+    // In the lower right corner of the left monitor, a few pixels over onto the center one
+    Rectangle2D window = new Rectangle2D(-300, 900, 310, 200);
+    assertEquals(left, VideoCaptureProcessorController.mostCovered(window, List.of(center, left)).orElseThrow());
+    assertEquals("no screens", java.util.Optional.empty(),
+        VideoCaptureProcessorController.mostCovered(window, List.of()));
+  }
+
+  @Test
   public void aWindowOffTheScreenIsBroughtBackOnlyByWhatItIsOver()
   {
     assertEquals("fits", 100, VideoCaptureProcessorController.within(100, 300, 0, 1000, 8), 0);
