@@ -3,6 +3,7 @@ package com.wheezy.apps.vidcapproc.controller;
 import java.io.IOException;
 import java.net.URL;
 import java.util.List;
+import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -423,8 +424,31 @@ public class VideoCaptureProcessorController extends FXMLController
 
   private static Rectangle2D screenAt(double x, double y, double width, double height)
   {
-    return Screen.getScreensForRectangle(x, y, Math.max(1, width), Math.max(1, height)).stream().findFirst()
-        .orElse(Screen.getPrimary()).getVisualBounds();
+    Rectangle2D window = new Rectangle2D(x, y, Math.max(1, width), Math.max(1, height));
+    List<Rectangle2D> screens = Screen.getScreensForRectangle(window).stream().map(Screen::getVisualBounds).toList();
+    return mostCovered(window, screens).orElse(Screen.getPrimary().getVisualBounds());
+  }
+
+  /**
+   * The screen the window is mostly on. A window next to a monitor edge can reach into the next monitor
+   * (the saved size is applied after it is placed), and the first screen listed is not necessarily its own.
+   */
+  static Optional<Rectangle2D> mostCovered(Rectangle2D window, List<Rectangle2D> screens)
+  {
+    Rectangle2D best = null;
+    double bestArea = 0;
+    for (Rectangle2D screen : screens)
+    {
+      double width = Math.min(window.getMaxX(), screen.getMaxX()) - Math.max(window.getMinX(), screen.getMinX());
+      double height = Math.min(window.getMaxY(), screen.getMaxY()) - Math.max(window.getMinY(), screen.getMinY());
+      double area = Math.max(0, width) * Math.max(0, height);
+      if (best == null || area > bestArea)
+      {
+        best = screen;
+        bestArea = area;
+      }
+    }
+    return Optional.ofNullable(best);
   }
 
   private void shrinkToFit(Rectangle2D screen)
