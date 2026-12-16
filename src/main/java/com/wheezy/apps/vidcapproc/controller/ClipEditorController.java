@@ -4,10 +4,12 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -94,6 +96,8 @@ public class ClipEditorController extends FXMLController
   private ClipsFile contents;
   /** A box for each of the contents' lines; null for a line that is not a mark. */
   private final List<TextField> labelFields = new ArrayList<>();
+  /** The indexes of the contents' lines whose Delete was pressed. They are deleted on Save. */
+  private final Set<Integer> removed = new HashSet<>();
 
   /** Set while the list's selection is being changed by this class rather than the user. */
   private boolean selecting;
@@ -266,6 +270,7 @@ public class ClipEditorController extends FXMLController
     shown = entry;
     contents = null;
     labelFields.clear();
+    removed.clear();
     markListBox.getChildren().clear();
     unsaved.set(false);
     hasMarks.set(false);
@@ -327,9 +332,29 @@ public class ClipEditorController extends FXMLController
     field.setPromptText("Add a label");
     field.textProperty().addListener((observable, oldText, newText) -> labelEdited());
     HBox.setHgrow(field, Priority.ALWAYS);
+    int index = labelFields.size();
     labelFields.add(field);
 
-    HBox row = new HBox(10, time, field);
+    // Deleting is only marked until Save, so it can be taken back
+    Button delete = new Button("Delete");
+    delete.setId("delete" + index);
+    delete.setMinWidth(Region.USE_PREF_SIZE);
+    delete.setPrefWidth(60); // the same size as Undo, so the label boxes do not change width
+    delete.setTooltip(new Tooltip("Delete this mark when you press Save"));
+    delete.setOnAction(event ->
+    {
+      boolean deleting = removed.add(index);
+      if (!deleting)
+      {
+        removed.remove(index);
+      }
+      field.setDisable(deleting);
+      time.setDisable(deleting);
+      delete.setText(deleting ? "Undo" : "Delete");
+      labelEdited();
+    });
+
+    HBox row = new HBox(10, time, field, delete);
     row.setAlignment(Pos.CENTER_LEFT);
     markListBox.getChildren().add(row);
   }
@@ -344,11 +369,12 @@ public class ClipEditorController extends FXMLController
 
   private void labelEdited()
   {
-    boolean changed = false;
+    boolean changed = !removed.isEmpty();
     for (int i = 0; i < labelFields.size(); i++)
     {
       TextField field = labelFields.get(i);
-      changed |= field != null && !ClipsFile.clean(field.getText()).equals(contents.lines().get(i).label());
+      changed |= field != null && !removed.contains(i)
+          && !ClipsFile.clean(field.getText()).equals(contents.lines().get(i).label());
     }
     unsaved.set(changed);
     statusLabel.setText("");
@@ -366,28 +392,52 @@ public class ClipEditorController extends FXMLController
     {
       List<ClipsFile.Line> before = contents.lines();
       int lineCount = before.size();
-      ClipsFile saved = contents.saveLabels(labels);
+      int deleted = (int) removed.stream().filter(index -> before.get(index).isMark()).count();
+      ClipsFile saved = contents.save(labels, removed);
       LosslessCutProject.Update project = updateProject(before, saved.lines());
-      if (saved.lines().size() == lineCount)
+      boolean fileGone = saved.lines().isEmpty();
+      if (fileGone)
+      {
+        // The list still has it. It is dropped afterwards, as this may be a reply to a change of selection.
+        unsaved.set(false);
+        Platform.runLater(this::reload);
+      }
+      else if (deleted > 0 || saved.lines().size() != lineCount)
+      {
+        show(shown); // lines moved, or marks were added while editing: show the file as it is
+      }
+      else
       {
         contents = saved;
         unsaved.set(false);
       }
-      else
-      {
-        show(shown); // marks were added while editing: show them too
-      }
+
+      String done = deleted == 0 ? "Saved" : deleted == 1 ? "Saved, mark deleted" : "Saved, " + deleted + " marks deleted";
+      String message;
+      boolean error = false;
       if (project == null)
       {
-        showStatus("Saved, but not the LosslessCut project", true);
+        message = done + ", but not the LosslessCut project";
+        error = true;
       }
       else if (project == LosslessCutProject.Update.LEFT_ALONE)
       {
-        showStatus("Saved. LosslessCut project has other edits, left as is", false);
+        message = done + ". LosslessCut project has other edits, left as is";
       }
       else
       {
-        showStatus(project == LosslessCutProject.Update.UPDATED ? "Saved, project updated" : "Saved", false);
+        message = project == LosslessCutProject.Update.UPDATED ? done + ", project updated" : done;
+      }
+      if (fileGone)
+      {
+        // Shown once the list has been read again, which clears it
+        String text = message;
+        boolean isError = error;
+        Platform.runLater(() -> showStatus(text, isError));
+      }
+      else
+      {
+        showStatus(message, error);
       }
       return true;
     }

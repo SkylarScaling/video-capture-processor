@@ -4,6 +4,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
@@ -12,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -60,6 +62,42 @@ public class ClipsFileTest
     assertEquals("better (shot)", saved.lines().get(1).label());
     assertEquals("better (shot)", ClipsFile.read(marks).lines().get(1).label());
     assertArrayEquals("no temporary file is left", new String[] { marks.getName() }, temp.getRoot().list());
+  }
+
+  @Test
+  public void deletedMarksAreLeftOutAndOtherLinesStay() throws IOException
+  {
+    File marks = marks("0:05 (first)", "some note", "12:34 (second)", "1:05 (third)");
+
+    ClipsFile saved = ClipsFile.read(marks).save(List.of("first", "x", "second", "third"), Set.of(0, 1, 2));
+
+    assertEquals("a note is not a mark, so it stays", "some note" + NL + "1:05 (third)" + NL, text(marks));
+    assertEquals(2, saved.lines().size());
+    assertEquals("1:05", saved.lines().get(1).time());
+  }
+
+  @Test
+  public void aFileWithNothingLeftIsDeleted() throws IOException
+  {
+    File marks = marks("0:05", "12:34 (second)");
+
+    ClipsFile saved = ClipsFile.read(marks).save(List.of("", ""), Set.of(0, 1));
+
+    assertFalse(marks.exists());
+    assertTrue(saved.lines().isEmpty());
+    assertArrayEquals("no temporary file is left", new String[0], temp.getRoot().list());
+  }
+
+  @Test
+  public void aDeletionKeepsMarksAddedSinceTheFileWasRead() throws IOException
+  {
+    File marks = marks("0:05", "0:09");
+    ClipsFile read = ClipsFile.read(marks);
+    Files.writeString(marks.toPath(), "0:05" + NL + "0:09" + NL + "0:12 (new)" + NL);
+
+    read.save(List.of("", ""), Set.of(0, 1));
+
+    assertEquals("0:12 (new)" + NL, text(marks));
   }
 
   @Test

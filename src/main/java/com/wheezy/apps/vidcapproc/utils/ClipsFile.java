@@ -11,13 +11,14 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The contents of one {@code .clips} file, for changing the labels of its marks.
+ * The contents of one {@code .clips} file, for changing the labels of its marks and deleting marks.
  * <p>
- * Only labels can be changed. Every line keeps its place, and lines that are not
+ * Only labels can be changed, and marks removed. Every other line keeps its place, and lines that are not
  * marks are kept as they are.
  */
 public final class ClipsFile
@@ -111,6 +112,23 @@ public final class ClipsFile
    */
   public ClipsFile saveLabels(List<String> labels) throws IOException
   {
+    return save(labels, Set.of());
+  }
+
+  /**
+   * Writes new labels to the file, leaving out some of its marks. The file is read again first, so marks added to
+   * it since it was read are kept.
+   * <p>
+   * A file left with no lines at all is deleted instead: a capture with no marks has no marks file.
+   *
+   * @param labels  one for each of {@link #lines()}; those for lines that are not marks are ignored
+   * @param removed the indexes in {@link #lines()} of the marks to delete; any other line is kept
+   * @return the file as it now is
+   * @throws IOException if the file is gone, no longer starts with the lines that were read, or cannot be written.
+   *                     Nothing is changed in that case.
+   */
+  public ClipsFile save(List<String> labels, Set<Integer> removed) throws IOException
+  {
     if (labels.size() != lines.size())
     {
       throw new IllegalArgumentException("Expected " + lines.size() + " labels, got " + labels.size());
@@ -132,6 +150,19 @@ public final class ClipsFile
     for (int i = 0; i < lines.size(); i++)
     {
       updated.set(i, lines.get(i).withLabel(labels.get(i)));
+    }
+    // From the end, so each index still means the line it was given for
+    for (int i = lines.size() - 1; i >= 0; i--)
+    {
+      if (removed.contains(i) && lines.get(i).isMark())
+      {
+        updated.remove(i);
+      }
+    }
+    if (updated.isEmpty())
+    {
+      Files.delete(file.toPath());
+      return new ClipsFile(file, List.of());
     }
     write(file.toPath(), updated);
     return new ClipsFile(file, List.copyOf(updated));

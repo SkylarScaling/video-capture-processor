@@ -205,15 +205,16 @@ If several games match, choose the right one under **Matches**. Hover over an ic
 
 ## Editing clip labels
 
-**File > Edit Clip Labels...** (Ctrl+E) lets you add or change labels after the fact, for example once you've watched a recording back.
+**File > Edit Clip Labels...** (Ctrl+E) lets you add or change labels after the fact, for example once you've watched a recording back, and delete marks you don't want.
 
 ![The clip label editor](images/clip-editor.png)
 
 1. Pick a recording on the left. The list covers recordings not saved yet and those in your Keepers and Clips folders.
 2. Type in the boxes beside the marked times.
-3. Press **Save**.
+3. To delete a mark, press **Delete** beside it. It greys out, and **Undo** takes it back.
+4. Press **Save**. Deleted marks are removed from the file only now.
 
-Only labels can be changed: marks can't be added, removed or moved to another time. If you switch recordings or close the window with unsaved changes, the app asks whether to **Save**, **Discard** or **Cancel**. **Refresh** reads the list again.
+Marks can't be added or moved to another time. If you delete every mark of a recording, its marks file is deleted too. If the recording has a LosslessCut project the app wrote and nothing has changed, the project loses those segments as well. If you switch recordings or close the window with unsaved changes, the app asks whether to **Save**, **Discard** or **Cancel**. **Refresh** reads the list again.
 
 ## Using LosslessCut
 

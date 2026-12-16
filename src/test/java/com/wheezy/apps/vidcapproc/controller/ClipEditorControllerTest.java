@@ -229,6 +229,82 @@ public class ClipEditorControllerTest
     assertEquals("2:00 (ace)" + NL + "3:00 (clutch)" + NL, Files.readString(newer.toPath()));
   }
 
+  private static String read(File file)
+  {
+    try
+    {
+      return Files.readString(file.toPath());
+    }
+    catch (IOException e)
+    {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private Button deleteButton(int row)
+  {
+    return (Button) ((HBox) marks().getChildren().get(row)).getChildren().get(2);
+  }
+
+  @Test
+  public void aMarkIsDeletedOnSaveAndTheProjectFollows() throws Exception
+  {
+    File video = new File(keepers, "BF3_2024-05-18 20-00-00.mp4");
+    Files.writeString(video.toPath(), "video");
+    Label status = onFxThread(() -> node("statusLabel"));
+    onFxThread(() ->
+    {
+      button("projectButton").fire();
+      deleteButton(0).fire();
+
+      assertEquals("Undo", deleteButton(0).getText());
+      assertTrue(field(0).isDisabled());
+      assertFalse(button("saveButton").isDisabled());
+      assertEquals("nothing is deleted before Save", "2:00 (ace)" + NL + "3:00" + NL, read(newer));
+
+      button("saveButton").fire();
+
+      assertEquals("Saved, mark deleted, project updated", status.getText());
+      assertEquals(List.of("3:00"), times());
+      assertTrue(button("saveButton").isDisabled());
+    });
+    assertEquals("3:00" + NL, Files.readString(newer.toPath()));
+    assertFalse(Files.readString(new File(keepers, "BF3_2024-05-18 20-00-00-proj.llc").toPath()).contains("ace"));
+  }
+
+  @Test
+  public void aDeletionCanBeTakenBack() throws Exception
+  {
+    onFxThread(() ->
+    {
+      deleteButton(1).fire();
+      deleteButton(1).fire();
+
+      assertEquals("Delete", deleteButton(1).getText());
+      assertFalse(field(1).isDisabled());
+      assertTrue("nothing differs now", button("saveButton").isDisabled());
+    });
+  }
+
+  @Test
+  public void deletingEveryMarkRemovesTheFileFromTheList() throws Exception
+  {
+    onFxThread(() ->
+    {
+      deleteButton(0).fire();
+      deleteButton(1).fire();
+      button("saveButton").fire();
+    });
+    onFxThread(() ->
+    {
+      assertFalse(newer.exists());
+      assertEquals(1, fileList().getItems().size());
+      assertEquals(List.of("0:05", "1:10"), times());
+      Label status = node("statusLabel");
+      assertEquals("Saved, 2 marks deleted", status.getText());
+    });
+  }
+
   @Test
   public void cancelStaysOnTheFileWithTheUnsavedLabel() throws Exception
   {
