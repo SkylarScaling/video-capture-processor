@@ -129,13 +129,15 @@ The **trash can** button deletes **every file in the capture folder**. The files
 
 ![Confirming a cleanup](images/cleanup-confirm.png)
 
-If any recordings have clip marks, it then asks what to do with them:
+If any recordings in the capture folder have clip marks, it then asks what to do with them:
 
 ![Choosing what happens to marked recordings](images/cleanup-clips.png)
 
 - **Save Clips First** moves the marked recordings and their marks to the Clips folder, then deletes the rest. If saving any of them fails, nothing is deleted.
 - **Delete Everything** deletes them all, marks included.
 - **Cancel** does nothing.
+
+Only the marks of recordings that are in the capture folder are deleted. If the app folder is [shared between computers](#sharing-the-app-folder-between-computers), marks made on another computer stay. So do marks whose video you removed yourself; to get rid of those, delete them in the [clip label editor](#editing-clip-labels).
 
 Folders inside the capture folder are left alone, and the app refuses to clean the top level of a drive.
 
@@ -280,13 +282,21 @@ Everything is stored in the folder the app is started from (for a packaged app, 
 
 | File or folder | Contents |
 | --- | --- |
-| `CapProcConfig.xml` | Settings |
+| `CapProcConfig-<computer name>.xml` | Settings, one file for each computer |
 | `SavedGames.xml` | Your games |
 | `images/` | Game icons |
 | `clips/` | Marks for recordings not saved yet |
 | `logs/` | Log files |
 
-To back up or move your setup, close the app and copy the first four. Folder paths in the settings may need changing on another computer. If you used the older Swing version of this app, copy its `SavedGames.xml` here and your games appear.
+To back up or move your setup, close the app and copy the first four. A computer with a new name gets new settings, so rename the settings file to match it. If you used the older Swing version of this app, copy its `SavedGames.xml` here and your games appear.
+
+### Sharing the app folder between computers
+
+You can keep the app in a synced folder, such as Google Drive, and run it on more than one computer. Your games, icons and clip marks are shared. Each computer has its own settings, so its window position, folders, theme and so on don't disturb the others. Changing a setting changes it only on that computer.
+
+Older versions kept one `CapProcConfig.xml` for everyone. The first time each computer runs the app, its settings start as a copy of that file, if there is one.
+
+Don't change your games on two computers at once: whichever saves last wins.
 
 ## Troubleshooting
 

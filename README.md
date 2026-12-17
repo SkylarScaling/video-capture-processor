@@ -20,7 +20,7 @@ java --enable-native-access=javafx.graphics -p "target/video-capture-processor-1
 
 The app is a Java module (`module-info.java`) and runs on the **module path**, which is how JavaFX is supported. `mvn package` copies the runtime dependencies into `target/modules`, so run the command above from the project folder. The JavaFX jars copied there match the building system: Windows by default, Linux (x64 or ARM64) through profiles in `pom.xml`. On Linux, separate the two module path entries with `:` instead of `;`.
 
-In Eclipse, run the shared Maven Build configuration `video-capture-processor (javafx run)` (it runs `javafx:run` with the project folder as the working directory, so it uses the project's `CapProcConfig.xml`). A plain Java Application launch cannot put the dependencies on the module path.
+In Eclipse, run the shared Maven Build configuration `video-capture-processor (javafx run)` (it runs `javafx:run` with the project folder as the working directory, so it uses the settings file in the project folder). A plain Java Application launch cannot put the dependencies on the module path.
 
 Run the tests with `mvn test`. To run one test: `mvn test -Dtest=FileMoveTaskTest`.
 
@@ -52,7 +52,7 @@ The check that refuses to move a recording still being written only works on Win
 
 ### Data in a packaged app
 
-The app keeps its [data](#configuration) in the folder it is started from. For a packaged app that is the application folder (double-clicking the `.exe`, or using `VideoCaptureProcessor.sh` or the menu entry), so leave a Windows shortcut's "Start in" set to it. To keep your current setup, copy `CapProcConfig.xml`, `SavedGames.xml`, `images/` and `clips/` there. Folder paths saved in the settings are specific to one PC and system. Running a script again replaces only the program files, so the data stays. Close the app first.
+The app keeps its [data](#configuration) in the folder it is started from. For a packaged app that is the application folder (double-clicking the `.exe`, or using `VideoCaptureProcessor.sh` or the menu entry), so leave a Windows shortcut's "Start in" set to it. To keep your current setup, copy your `CapProcConfig-<computer name>.xml`, `SavedGames.xml`, `images/` and `clips/` there. Folder paths saved in the settings are specific to one PC and system. Running a script again replaces only the program files, so the data stays. Close the app first.
 
 ## Configuration
 
@@ -64,7 +64,7 @@ Open **Settings** in the app to choose:
 - **Always On Top**
 - **Segment length**: how many seconds before each clip mark its LosslessCut segment starts (30 unless changed)
 
-Settings are saved to `CapProcConfig.xml` in the directory you launch the app from (it is gitignored). Start the app from the same directory each time, or it will create a fresh config.
+Settings are saved to `CapProcConfig-<computer name>.xml` in the directory you launch the app from (it is gitignored), so computers that share the folder keep their own. A computer's first run copies an older `CapProcConfig.xml` if there is one. Start the app from the same directory each time, or it will create a fresh config.
 
 The same directory also holds the rest of the app's data, all gitignored: `SavedGames.xml` (your games), `images/` (game icons), and `clips/` (clip marks). If you used the Swing app, copy its `SavedGames.xml` into this directory and your games appear in the game manager.
 
@@ -87,7 +87,7 @@ Working:
 - **Hotkeys:** **F1** presses Keepers, **F2** presses Clips and **F3** presses Mark Clip, anywhere in the main window (including while typing a label). A button flashes briefly whenever it is used. A hotkey does nothing while its button is disabled, for example during a file move.
 - **Progress and closing:** while a move or cleanup runs, a thin progress bar at the bottom of the window shows how far along it is (it fills file by file, and stays animated until the first file is done and during cleanup), and the status line says what is happening. If you close the window during that, the app asks **Close Anyway** or **Cancel**. Closing anyway lets the work finish in the background, but you will not be told whether it succeeded.
 - **Settings options:** *Capture file names* tells Mark Clip how your recorder names its files (detected automatically by default). *Keep each game's keepers and clips in its own folder* (off by default) saves into `<folder>/<game title>/` when a game is selected, for Keepers, Clips and Cleanup's Save Clips First.
-- **Game icon search:** in the game editor, **Search Online...** looks the game up on [SteamGridDB](https://www.steamgriddb.com/) and shows its first square icons to pick from. It needs a free API key: make a SteamGridDB account, copy the key from its [preferences page](https://www.steamgriddb.com/profile/preferences) and paste it into Settings (*SteamGridDB key*). The key is saved in `CapProcConfig.xml`, and the game's title is sent to SteamGridDB when you search. **Find in Browser** needs no key: it opens a Google Images search for square pictures of the game in your browser, and you save one and choose it with **Browse...**.
+- **Game icon search:** in the game editor, **Search Online...** looks the game up on [SteamGridDB](https://www.steamgriddb.com/) and shows its first square icons to pick from. It needs a free API key: make a SteamGridDB account, copy the key from its [preferences page](https://www.steamgriddb.com/profile/preferences) and paste it into Settings (*SteamGridDB key*). The key is saved in the settings file, and the game's title is sent to SteamGridDB when you search. **Find in Browser** needs no key: it opens a Google Images search for square pictures of the game in your browser, and you save one and choose it with **Browse...**.
 - **Tray icon:** an icon in the notification area brings the window to the front when clicked, and its menu has Keepers, Clips, Mark Clip and Exit. Closing the window still quits the app.
 - **Menu bar:** **File** has **Always On Top** (Ctrl+A), **Set Folders...** (opens Settings), **Edit Clip Labels...** (Ctrl+E) and **Theme**, **Games** has **Show Game Selector** (Ctrl+S), **Selector Position** (Left, Right or Bottom) and **Manage Games...** (Ctrl+G). Alt plus the underlined letter opens a menu. Always On Top applies at once and is remembered. While a text box has focus, Ctrl+A selects its text instead.
 - **Title bar:** the main window's title bar and menu bar are one row, with **File** and **Games** beside the app's icon. On a screen of 1080p or lower it is shorter, and it changes shortly after you move the window to another screen. The title shows when the window is wide enough for it.
