@@ -2,6 +2,7 @@ package com.wheezy.apps.vidcapproc.utils;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -64,27 +65,43 @@ public class FileCleanupTask extends Task<FileCleanupTask.Result>
     segmentSeconds = seconds;
   }
 
+  /**
+   * The marks of captures that are in a capture directory. The marks directory may be shared with other computers,
+   * whose captures are elsewhere: their marks are not this cleanup's to delete.
+   */
+  static List<File> marksWithCaptures(File captureDir, File marksDir)
+  {
+    File[] marks = marksDir.listFiles(new FileExtensionListFilter(ClipMarker.CLIPS_FILE_EXTENSION));
+    return marks == null ? List.of()
+        : Arrays.stream(marks).filter(mark -> hasCapture(captureDir, mark)).toList();
+  }
+
+  /** Whether any file of a mark's capture is there, by the rule that decides what is moved with it. */
+  private static boolean hasCapture(File captureDir, File mark)
+  {
+    File[] files =
+        FileUtility.getListOfFilesInDirectory(captureDir.getAbsolutePath(), FileUtility.getFilename(mark, false));
+    return files != null && files.length > 0;
+  }
+
   @Override
   protected Result call() throws Exception
   {
     updateMessage("Cleaning up files...");
 
+    // Looked up first: afterwards the captures are gone
+    List<File> marks = marksWithCaptures(captureDir, marksDir);
     int saved = 0;
     List<String> projectProblems = new ArrayList<>();
     if (saveDir != null)
     {
-      File[] marks = marksDir.listFiles(new FileExtensionListFilter(ClipMarker.CLIPS_FILE_EXTENSION));
-      for (File mark : marks == null ? new File[0] : marks)
+      for (File mark : marks)
       {
         String captureName = FileUtility.getFilename(mark, false);
         String savedName = CaptureNaming.buildName(gameLabel, null, captureName);
         FileMoveTask.Result result =
             FileMoveTask.moveCapture(captureName, savedName, captureDir, saveDir, marksDir, null);
 
-        if (result.code() == FileUtilityReturnCode.FILE_DOES_NOT_EXIST)
-        {
-          continue; // a mark for a capture that is already gone: nothing to save
-        }
         if (!result.succeeded())
         {
           logger.warning("Cleanup stopped while saving clips: " + result.code().getMessage() + " " + result.detail());
@@ -104,7 +121,14 @@ public class FileCleanupTask extends Task<FileCleanupTask.Result>
     int total = captureFiles == null ? 0 : captureFiles.length;
     int undeleted = total == 0 ? 0 : FileUtility.deleteFilesFromDirectory(captureDir);
 
-    FileUtility.deleteFilesWithExtension(marksDir, ClipMarker.CLIPS_FILE_EXTENSION);
+    for (File mark : marks)
+    {
+      // A capture that could not be deleted keeps its marks. A saved one has already taken them with it.
+      if (!hasCapture(captureDir, mark) && mark.exists() && !mark.delete())
+      {
+        logger.warning("Unable to delete " + mark);
+      }
+    }
 
     updateMessage("Cleanup complete");
     return new Result(true, saved, total - undeleted, undeleted, "", projectProblems);

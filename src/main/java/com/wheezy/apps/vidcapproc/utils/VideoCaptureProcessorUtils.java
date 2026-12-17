@@ -17,7 +17,6 @@ import com.wheezy.apps.vidcapproc.data.GameSelection;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperties;
 import com.wheezy.apps.vidcapproc.utils.file.properties.VideoCaptureProcessorProperty;
 import com.wheezy.utils.file.FileUtility;
-import com.wheezy.utils.file.filter.list.FileExtensionListFilter;
 import com.wheezy.utils.file.filter.list.FileOnlyListFilter;
 import com.wheezy.utils.ui.AlertDialog;
 
@@ -159,11 +158,10 @@ public class VideoCaptureProcessorUtils
 
     File marksDir = new File(ClipMarker.CLIPS_DIRECTORY);
     File[] captureFiles = captureDir.listFiles(new FileOnlyListFilter());
-    File[] markFiles = marksDir.listFiles(new FileExtensionListFilter(ClipMarker.CLIPS_FILE_EXTENSION));
     int fileCount = captureFiles == null ? 0 : captureFiles.length;
-    int markCount = markFiles == null ? 0 : markFiles.length;
+    int markCount = FileCleanupTask.marksWithCaptures(captureDir, marksDir).size();
 
-    if (fileCount == 0 && markCount == 0)
+    if (fileCount == 0)
     {
       AlertDialog.displayInfoDialog("Nothing to Clean Up", "The capture directory has no files.",
           captureDir.getAbsolutePath());

@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.file.Files;
+import java.util.List;
 
 import org.junit.Assume;
 import org.junit.BeforeClass;
@@ -89,8 +90,26 @@ public class FileCleanupTaskTest
     assertFalse("unmarked captures are not saved", new File(saveDir, "unmarked.mp4").exists());
     assertEquals("only the saved capture and its mark were kept", 3, saveDir.list().length);
     assertEquals("the unmarked capture was deleted", 0, captureDir.list().length);
-    assertEquals("all marks are gone, including the orphan", 0, marksDir.list().length);
+    assertEquals("only the mark with no capture here is left", 1, marksDir.list().length);
+    assertTrue(new File(marksDir, "gone.clips").exists());
     assertEquals(1, result.deletedFiles());
+  }
+
+  @Test
+  public void marksOfAnotherComputersCapturesAreLeftAlone() throws Exception
+  {
+    File captureDir = temp.newFolder("capture");
+    File marksDir = temp.newFolder("clips");
+    write(captureDir, "here.mp4");
+    write(marksDir, "here.clips");
+    write(marksDir, "elsewhere.clips");
+
+    assertEquals(List.of(new File(marksDir, "here.clips")), FileCleanupTask.marksWithCaptures(captureDir, marksDir));
+    FileCleanupTask.Result result = new FileCleanupTask(captureDir, marksDir, null, null).call();
+
+    assertTrue(result.detail(), result.succeeded());
+    assertFalse(new File(marksDir, "here.clips").exists());
+    assertTrue(new File(marksDir, "elsewhere.clips").exists());
   }
 
   @Test
@@ -138,6 +157,9 @@ public class FileCleanupTaskTest
     File marksDir = temp.newFolder("clips");
     write(captureDir, "done.mp4");
     File busy = write(captureDir, "recording.mp4");
+    assertTrue(marksDir.mkdirs() || marksDir.isDirectory());
+    write(marksDir, "done.clips");
+    write(marksDir, "recording.clips");
 
     try (FileOutputStream stillWriting = new FileOutputStream(busy, true))
     {
@@ -147,6 +169,8 @@ public class FileCleanupTaskTest
       assertEquals(1, result.deletedFiles());
       assertEquals(1, result.undeletedFiles());
       assertTrue(busy.exists());
+      assertTrue("a capture that stays keeps its marks", new File(marksDir, "recording.clips").exists());
+      assertFalse(new File(marksDir, "done.clips").exists());
     }
   }
 

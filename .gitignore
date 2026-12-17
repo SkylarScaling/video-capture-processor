@@ -3,7 +3,7 @@ target
 .classpath
 .project
 .idea
-CapProcConfig.xml
+CapProcConfig*.xml
 
 dependency-reduced-pom.xml
 /clips/
