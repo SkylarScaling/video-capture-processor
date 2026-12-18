@@ -77,5 +77,8 @@
 #gameButton { -fx-background-color: transparent; -fx-background-radius: 10; -fx-cursor: hand; }
 #gameButton:hover { -fx-background-color: -app-hover; }
 
+/* The pencil beside the clip label */
+#editClipsButton SVGPath { -fx-fill: -app-icon; }
+
 /* The gear */
 #settingsButton SVGPath { -fx-fill: -app-icon; }

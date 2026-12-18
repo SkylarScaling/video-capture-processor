@@ -76,9 +76,9 @@ public class MainWindowFxmlTest
     assertTrue(root.lookup("#statusLabel") instanceof Label);
     assertNotNull("cleanup explains itself", ((Button) root.lookup("#cleanupButton")).getTooltip());
 
-    // Top to bottom: Keepers, its filename label, Clips, Mark Clip, its clip label
+    // Top to bottom: Keepers, its filename label, Clips, Mark Clip, the row with its clip label
     List<Node> column = root.lookup("#keepersButton").getParent().getChildrenUnmodifiable();
-    assertEquals(List.of("keepersButton", "filenameLabelField", "clipsButton", "markClipButton", "clipLabelField"),
+    assertEquals(List.of("keepersButton", "filenameLabelField", "clipsButton", "markClipButton", "clipLabelRow"),
         column.stream().map(Node::getId).toList());
   }
 }
