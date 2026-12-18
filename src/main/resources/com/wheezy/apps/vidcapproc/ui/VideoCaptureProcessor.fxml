@@ -20,6 +20,8 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.effect.DropShadow?>
 <?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
@@ -120,11 +122,25 @@
 							<Insets bottom="5.0" left="5.0" right="5.0" />
 						</VBox.margin>
 					</Button>
-					<TextField fx:id="clipLabelField" prefWidth="126.0" promptText="Clip label (optional)">
+					<HBox fx:id="clipLabelRow" alignment="CENTER_LEFT" maxWidth="126.0" prefWidth="126.0" spacing="2.0">
 						<VBox.margin>
 							<Insets left="5.0" right="5.0" />
 						</VBox.margin>
-					</TextField>
+						<children>
+							<TextField fx:id="clipLabelField" minWidth="0.0" prefWidth="0.0" promptText="Clip label" HBox.hgrow="ALWAYS" />
+							<Button fx:id="editClipsButton" styleClass="button, icon-button" onAction="#editClipLabels" maxHeight="28.0" maxWidth="22.0" minHeight="28.0" minWidth="22.0" prefHeight="28.0" prefWidth="22.0">
+								<padding>
+									<Insets />
+								</padding>
+								<graphic>
+									<SVGPath content="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" scaleX="0.7" scaleY="0.7" />
+								</graphic>
+								<tooltip>
+									<Tooltip text="Edit clip labels (Ctrl+E)" />
+								</tooltip>
+							</Button>
+						</children>
+					</HBox>
 			</children>
          <padding>
             <Insets top="3.0" />

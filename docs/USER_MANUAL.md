@@ -51,7 +51,8 @@ If you use **Mark Clip**, your recorder must name each file after the date and t
 | **Filename label** | Text to add to the front of the saved file names. |
 | **Clips** (F2) | Moves the newest recording to the Clips folder. |
 | **Mark Clip** (F3) | Notes the current moment of the recording in progress. |
-| **Clip label (optional)** | Text saved with the next mark. |
+| **Clip label** | Text saved with the next mark. |
+| **Pencil** (beside the clip label) | Opens the [clip label editor](#editing-clip-labels). |
 | **Game button** (large icon) | Shows the selected game. Click it to open or close the game selector. |
 | **Gear** | Opens Settings. |
 | **Trash can** | [Cleans up](#cleaning-up) the capture folder. |
@@ -207,7 +208,7 @@ If several games match, choose the right one under **Matches**. Hover over an ic
 
 ## Editing clip labels
 
-**File > Edit Clip Labels...** (Ctrl+E) lets you add or change labels after the fact, for example once you've watched a recording back, and delete marks you don't want.
+**File > Edit Clip Labels...** (Ctrl+E), or the pencil beside the clip label box, lets you add or change labels after the fact, for example once you've watched a recording back, and delete marks you don't want.
 
 ![The clip label editor](images/clip-editor.png)
 
